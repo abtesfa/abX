@@ -1,0 +1,23 @@
+﻿# Spring Boot / Java
+backend/target/
+*.class
+*.log
+
+# Flutter
+frontend/.dart_tool/
+frontend/build/
+frontend/android/.gradle/
+frontend/android/build/
+
+# IDE
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS
+Thumbs.db
+.DS_Store
