@@ -33,6 +33,11 @@ public class CommentService {
         : comments.findByItemIdAndItemTypeAndDeletedAtIsNullOrderByCreatedAtAsc(itemId, itemType);
   }
 
+  @Transactional(readOnly = true)
+  public List<Comment> syncList(Long userId) {
+    return comments.findByUserIdOrderByCreatedAtAsc(userId);
+  }
+
   @Transactional
   public Comment create(Long userId, String id, String itemId, String itemType,
       String vaultId, String parentId, String body) {
@@ -61,6 +66,47 @@ public class CommentService {
     comment.setParentCommentId(parentId);
     comment.setBody(cleanBody);
     comment.setCreatedAt(Instant.now());
+    comment.setSyncStatus("synced");
+    return comments.save(comment);
+  }
+
+  @Transactional
+  public Comment sync(Long userId, String id, String itemId, String itemType,
+      String vaultId, String parentId, String body, Instant createdAt,
+      Instant updatedAt, Instant deletedAt, int version) {
+    if (id == null || id.isBlank()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment ID is required.");
+    }
+    requireContentAccess(userId, itemId, itemType, vaultId);
+    Comment comment = comments.findById(id).orElseGet(Comment::new);
+    if (comment.getUserId() != null && !comment.getUserId().equals(userId)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    }
+    if (parentId != null) {
+      Comment parent = comments.findById(parentId)
+          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+      if (!parent.getItemId().equals(itemId)
+          || !parent.getItemType().equals(itemType)
+          || !java.util.Objects.equals(parent.getVaultId(), vaultId)) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            "Reply must belong to the same content discussion.");
+      }
+    }
+
+    comment.setId(id);
+    comment.setUserId(userId);
+    comment.setAuthorName(users.findById(userId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED))
+        .getFullName());
+    comment.setItemId(itemId);
+    comment.setItemType(itemType);
+    comment.setVaultId(vaultId);
+    comment.setParentCommentId(parentId);
+    comment.setBody(validateBody(body));
+    comment.setCreatedAt(createdAt == null ? Instant.now() : createdAt);
+    comment.setUpdatedAt(updatedAt);
+    comment.setDeletedAt(deletedAt);
+    comment.setVersion(Math.max(1, version));
     comment.setSyncStatus("synced");
     return comments.save(comment);
   }

@@ -87,9 +87,9 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 12),
 
           if (wide)
-            Row(
+            const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Expanded(flex: 2, child: _ActivityCard()),
                 SizedBox(width: 12),
                 Expanded(child: _DistributionCard()),
@@ -460,16 +460,16 @@ class _TaskProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
+    return const _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardHeading(
+          _CardHeading(
             icon: Icons.task_alt_rounded,
             title: 'Task Analytics',
             subtitle: 'Task completion rate',
           ),
-          const SizedBox(height: 15),
+          SizedBox(height: 15),
           Row(
             children: [
               SizedBox(
@@ -482,11 +482,11 @@ class _TaskProgressCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: .75,
                         strokeWidth: 10,
-                        backgroundColor: const Color(0xFFDDF1EE),
-                        color: const Color(0xFF08B6A5),
+                        backgroundColor: Color(0xFFDDF1EE),
+                        color: Color(0xFF08B6A5),
                       ),
                     ),
-                    const Text(
+                    Text(
                       '75%',
                       style: TextStyle(
                         fontSize: 12,
@@ -496,8 +496,8 @@ class _TaskProgressCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 18),
-              const Expanded(
+              SizedBox(width: 18),
+              Expanded(
                 child: Column(
                   children: [
                     _Legend(
@@ -583,29 +583,29 @@ class _RecentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
+    return const _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardHeading(
+          _CardHeading(
             icon: Icons.bolt_rounded,
             title: 'Recent Activity',
             subtitle: 'Latest actions in your account',
           ),
-          const SizedBox(height: 10),
-          const _RecentRow(
+          SizedBox(height: 10),
+          _RecentRow(
             icon: Icons.description_rounded,
             color: Color(0xFF08B6A5),
             title: 'Created a new note',
             time: '2m ago',
           ),
-          const _RecentRow(
+          _RecentRow(
             icon: Icons.check_box_rounded,
             color: Color(0xFFF47750),
             title: 'Completed a task',
             time: '5m ago',
           ),
-          const _RecentRow(
+          _RecentRow(
             icon: Icons.image_rounded,
             color: Color(0xFF2875E8),
             title: 'Uploaded a photo',
@@ -623,16 +623,16 @@ class _ProductivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
+    return const _Panel(
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.emoji_events_rounded,
             color: Color(0xFFF5AE25),
             size: 36,
           ),
-          const SizedBox(width: 12),
-          const Expanded(
+          SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -653,7 +653,7 @@ class _ProductivityCard extends StatelessWidget {
               ],
             ),
           ),
-          const Text(
+          Text(
             '↗ +18%',
             style: TextStyle(
               fontSize: 12,

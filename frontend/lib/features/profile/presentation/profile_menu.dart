@@ -49,13 +49,15 @@ class _ProfileMenuState extends State<ProfileMenu> {
     try {
       await ProfileService.uploadAvatar(file);
       await _load();
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Profile photo updated')));
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
@@ -132,17 +134,20 @@ class _ProfileMenuState extends State<ProfileMenu> {
                         try {
                           await ProfileService.changePassword(
                               current.text, next.text);
-                          if (dialogContext.mounted)
+                          if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
-                          if (mounted)
+                          }
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                     content:
                                         Text('Password changed successfully')));
+                          }
                         } catch (e) {
-                          if (mounted)
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(e.toString())));
+                          }
                         }
                       },
                       child: const Text('Update'))

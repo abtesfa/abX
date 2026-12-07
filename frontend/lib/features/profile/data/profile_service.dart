@@ -16,10 +16,12 @@ class ProfileService {
   static Future<void> saveSession(Map<String, dynamic> data) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, data['accessToken'] as String);
-    if (data['fullName'] != null)
+    if (data['fullName'] != null) {
       await prefs.setString(_nameKey, data['fullName'].toString());
-    if (data['email'] != null)
+    }
+    if (data['email'] != null) {
       await prefs.setString(_emailKey, data['email'].toString());
+    }
   }
 
   static Future<void> logout() async {
@@ -40,8 +42,9 @@ class ProfileService {
           'password': password
         }));
     final body = _decode(response);
-    if (response.statusCode != 201)
+    if (response.statusCode != 201) {
       throw Exception(body['message'] ?? 'Unable to create account');
+    }
     await saveSession(body);
     return body;
   }
@@ -53,8 +56,9 @@ class ProfileService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email.trim(), 'password': password}));
     final body = _decode(response);
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception(body['message'] ?? 'Unable to sign in');
+    }
     await saveSession(body);
     return body;
   }
@@ -64,8 +68,9 @@ class ProfileService {
         Uri.parse('${AppConfig.apiBaseUrl}/users/me'),
         headers: await _headers());
     final body = _decode(response);
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception(body['message'] ?? 'Could not load profile');
+    }
     return body;
   }
 
@@ -100,8 +105,9 @@ class ProfileService {
         body: jsonEncode(
             {'currentPassword': currentPassword, 'newPassword': newPassword}));
     final body = _decode(response);
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception(body['message'] ?? 'Password update failed');
+    }
   }
 
   static Future<Uint8List?> avatarBytes() async {
@@ -109,8 +115,9 @@ class ProfileService {
         Uri.parse('${AppConfig.apiBaseUrl}/users/me/avatar'),
         headers: await _headers());
     if (response.statusCode == 404) return null;
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('Could not load profile image');
+    }
     return response.bodyBytes;
   }
 

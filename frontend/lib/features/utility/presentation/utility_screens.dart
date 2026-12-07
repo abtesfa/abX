@@ -96,6 +96,32 @@ class _UtilityScreenState extends State<UtilityScreen> {
     }
   }
 
+  Future<void> _syncNow() async {
+    if (loading) return;
+    setState(() => loading = true);
+
+    try {
+      final report = await SyncService().syncAll();
+      await _refreshStatus();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Sync complete: ${report.uploaded} uploaded, '
+            '${report.downloaded} downloaded.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Sync failed: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   Future<List<_VaultEntry>> _loadEntries({
     required bool favorites,
     required bool deleted,
@@ -485,14 +511,7 @@ class _UtilityScreenState extends State<UtilityScreen> {
       'vault_files',
       'tasks',
       'comments',
-      'collections',
       'bookmarks',
-      'folders',
-      'reading_sessions',
-      'reminders',
-      'collection_items',
-      'vaults',
-      'vault_members',
     ];
 
     var total = 0;
@@ -691,13 +710,28 @@ class _UtilityScreenState extends State<UtilityScreen> {
                   Text('$pending local change(s) waiting for synchronization.'),
                   const SizedBox(height: 8),
                   const Text(
-                    'Your content remains saved locally. Actual server synchronization requires authenticated API endpoints and conflict handling.',
+                    'Changes stay on this device while offline and sync with your account when the server is available.',
                     style: TextStyle(
                       color: AppColors.secondary,
                       fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: loading ? null : _syncNow,
+                    icon: loading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.cloud_sync_outlined),
+                    label: Text(loading ? 'Syncing...' : 'Sync now'),
+                  ),
+                  const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: _refreshStatus,
                     icon: const Icon(Icons.refresh),

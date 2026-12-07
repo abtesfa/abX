@@ -179,13 +179,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     });
 
     try {
-      if (_conversationId == null) {
-        _conversationId = await _dataSource.createConversation(
+      _conversationId ??= await _dataSource.createConversation(
           mode: selectedMode,
           title:
               message.length > 45 ? '${message.substring(0, 45)}...' : message,
         );
-      }
 
       final conversationId = _conversationId!;
 
@@ -367,10 +365,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   Widget _buildSidebar() {
     return Container(
       width: 255,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.white,
-        border: Border(
-          right: BorderSide(color: AppColors.border),
+        border: const Border(
+          right: const BorderSide(color: AppColors.border),
         ),
       ),
       child: Column(
@@ -432,7 +430,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               }).toList(),
             ),
           ),
-          Divider(color: AppColors.border, height: 25),
+          const Divider(color: AppColors.border, height: 25),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -661,10 +659,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.white,
-          border: Border(
-            top: BorderSide(color: AppColors.border),
+          border: const Border(
+            top: const BorderSide(color: AppColors.border),
           ),
         ),
         child: Row(
@@ -692,7 +690,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderSide: const BorderSide(color: AppColors.border),
                   ),
                 ),
               ),

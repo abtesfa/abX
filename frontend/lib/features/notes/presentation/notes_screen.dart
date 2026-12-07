@@ -245,7 +245,7 @@ Future<List<Map<String, Object?>>> load() async {
                         width: 42,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.secondary.withOpacity(0.35),
+                          color: AppColors.secondary.withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -330,7 +330,7 @@ Future<List<Map<String, Object?>>> load() async {
                                       Icons.forum_outlined,
                                       size: 42,
                                       color: AppColors.secondary
-                                          .withOpacity(0.5),
+                                          .withValues(alpha: 0.5),
                                     ),
                                     const SizedBox(height: 10),
                                     const Text(
@@ -389,7 +389,7 @@ Future<List<Map<String, Object?>>> load() async {
                                         BorderRadius.circular(14),
                                     border: Border.all(
                                       color: AppColors.secondary
-                                          .withOpacity(0.12),
+                                          .withValues(alpha: 0.12),
                                     ),
                                   ),
                                   child: Column(
@@ -398,11 +398,11 @@ Future<List<Map<String, Object?>>> load() async {
                                     children: [
                                       Row(
                                         children: [
-                                          CircleAvatar(
+                                          const CircleAvatar(
                                             radius: 15,
                                             backgroundColor:
                                                 AppColors.paleCoral,
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons.person_outline,
                                               color: AppColors.coral,
                                               size: 17,
@@ -477,7 +477,7 @@ Future<List<Map<String, Object?>>> load() async {
                           border: Border(
                             top: BorderSide(
                               color: AppColors.secondary
-                                  .withOpacity(0.15),
+                                  .withValues(alpha: 0.15),
                             ),
                           ),
                         ),
@@ -563,7 +563,7 @@ Future<List<Map<String, Object?>>> load() async {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: AppColors.secondary.withOpacity(0.12),
+              color: AppColors.secondary.withValues(alpha: 0.12),
             ),
           ),
           child: Column(
@@ -791,25 +791,25 @@ Future<List<Map<String, Object?>>> load() async {
                   final notes = snapshot.data ?? [];
 
                   if (notes.isEmpty) {
-                    return Center(
+                    return const Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.sticky_note_2_outlined,
                             size: 45,
                             color: AppColors.secondary,
                           ),
-                          const SizedBox(height: 10),
-                          const Text(
+                          SizedBox(height: 10),
+                          Text(
                             'No notes found',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 5),
-                          const Text(
+                          SizedBox(height: 5),
+                          Text(
                             'Create a note to get started.',
                             style: TextStyle(
                               fontSize: 12,

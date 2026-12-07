@@ -152,13 +152,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
-          color: AppColors.secondary.withOpacity(0.18),
+          color: AppColors.secondary.withValues(alpha: 0.18),
         ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
-          color: AppColors.secondary.withOpacity(0.18),
+          color: AppColors.secondary.withValues(alpha: 0.18),
         ),
       ),
       focusedBorder: OutlineInputBorder(
@@ -262,7 +262,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       color: AppColors.ink,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.secondary.withOpacity(0.18),
+                        color: AppColors.secondary.withValues(alpha: 0.18),
                       ),
                     ),
                     child: DropdownButtonHideUnderline(

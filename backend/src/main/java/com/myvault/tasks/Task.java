@@ -27,6 +27,8 @@ public class Task {
   private LocalDateTime dueAt;
 
   private String priority = "normal";
+  @Column(name = "estimated_duration_minutes")
+  private Integer estimatedDurationMinutes;
   private boolean completed = false;
 
   @Column(name = "is_deleted", nullable = false)
@@ -38,8 +40,13 @@ public class Task {
   @Column(name = "linked_item_type")
   private String linkedItemType;
 
+  @Column(name = "vault_id", length = 36)
+  private String vaultId;
+
   @Column(name = "created_at")
   private Instant createdAt = Instant.now();
+  @Column(name = "updated_at")
+  private Instant updatedAt = Instant.now();
 
   public Task() {}
   public String getId() { return id; }
@@ -54,6 +61,8 @@ public class Task {
   public void setDueAt(LocalDateTime value) { dueAt = value; }
   public String getPriority() { return priority; }
   public void setPriority(String value) { priority = value; }
+  public Integer getEstimatedDurationMinutes() { return estimatedDurationMinutes; }
+  public void setEstimatedDurationMinutes(Integer value) { estimatedDurationMinutes = value; }
   public boolean isCompleted() { return completed; }
   public void setCompleted(boolean value) { completed = value; }
   public boolean isDeleted() { return deleted; }
@@ -62,4 +71,10 @@ public class Task {
   public void setLinkedItemId(String value) { linkedItemId = value; }
   public String getLinkedItemType() { return linkedItemType; }
   public void setLinkedItemType(String value) { linkedItemType = value; }
+  public String getVaultId() { return vaultId; }
+  public void setVaultId(String value) { vaultId = value; }
+  public Instant getCreatedAt() { return createdAt; }
+  public void setCreatedAt(Instant value) { createdAt = value; }
+  public Instant getUpdatedAt() { return updatedAt; }
+  public void setUpdatedAt(Instant value) { updatedAt = value; }
 }

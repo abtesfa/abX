@@ -10,7 +10,6 @@ import '../../photos/presentation/photos_screen.dart';
 import '../../media/presentation/videos_screen.dart';
 import '../../tasks/presentation/tasks_screen.dart';
 import '../../utility/presentation/utility_screens.dart';
-import '../../collections/presentation/collections_screen.dart';
 import '../../bookmarks/presentation/bookmarks_screen.dart';
 import '../../profile/presentation/profile_menu.dart';
 

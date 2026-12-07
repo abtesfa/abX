@@ -4,12 +4,28 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
+import java.time.Instant;
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
  private final TaskRepository repo;
  public TaskController(TaskRepository r){repo=r;}
  @GetMapping public List<Task> list(Authentication authentication){return repo.findByUserIdAndDeletedFalseOrderByDueAtAsc(userId(authentication));}
+ @GetMapping("/sync") public List<Task> syncList(Authentication authentication){return repo.findByUserIdOrderByDueAtAsc(userId(authentication));}
+ @PostMapping("/sync") public Task sync(Authentication authentication,@RequestBody Task input){
+   Long userId=userId(authentication);
+   if(input.getId()==null||input.getId().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Task ID is required.");
+   Task task=repo.findById(input.getId()).orElseGet(Task::new);
+   if(task.getUserId()!=null&&!task.getUserId().equals(userId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+   task.setId(input.getId()); task.setUserId(userId); task.setTitle(input.getTitle()); task.setDescription(input.getDescription());
+   task.setDueAt(input.getDueAt()); task.setPriority(input.getPriority()==null?"normal":input.getPriority());
+   task.setEstimatedDurationMinutes(input.getEstimatedDurationMinutes()); task.setCompleted(input.isCompleted());
+  task.setDeleted(input.isDeleted()); task.setLinkedItemId(input.getLinkedItemId()); task.setLinkedItemType(input.getLinkedItemType());
+  task.setVaultId(input.getVaultId());
+   task.setCreatedAt(input.getCreatedAt()==null?Instant.now():input.getCreatedAt());
+   task.setUpdatedAt(input.getUpdatedAt()==null?Instant.now():input.getUpdatedAt());
+   return repo.save(task);
+ }
  @PostMapping public Task create(Authentication authentication,@RequestBody Task task){
    task.setId(task.getId()==null||task.getId().isBlank()?UUID.randomUUID().toString():task.getId());
    task.setUserId(userId(authentication));return repo.save(task);

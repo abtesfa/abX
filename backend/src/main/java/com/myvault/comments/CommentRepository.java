@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<Comment, String> {
+    List<Comment> findByUserIdOrderByCreatedAtAsc(Long userId);
+
   List<Comment> findByItemIdAndItemTypeAndDeletedAtIsNullOrderByCreatedAtAsc(
       String itemId, String itemType);
 

@@ -89,9 +89,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, AppRouter.home, (_) => false);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(error.toString().replaceFirst('Exception: ', ''))));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -221,13 +222,15 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() => _busy = true);
     try {
       await ProfileService.signup(_name.text, _email.text, _password.text);
-      if (mounted)
+      if (mounted) {
         Navigator.pushNamedAndRemoveUntil(
             context, AppRouter.home, (_) => false);
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

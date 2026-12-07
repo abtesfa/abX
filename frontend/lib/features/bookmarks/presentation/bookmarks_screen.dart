@@ -194,7 +194,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   DropdownButtonFormField<String>(
-                                    value: selectedLinkCategory,
+                                    initialValue: selectedLinkCategory,
                                     decoration: const InputDecoration(
                                       labelText: 'Category',
                                       prefixIcon: Icon(Icons.category_outlined),
@@ -626,7 +626,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AbxAppBar(
+      appBar: const AbxAppBar(
         title: 'Links',
         subtitle: 'Your saved websites',
       ),

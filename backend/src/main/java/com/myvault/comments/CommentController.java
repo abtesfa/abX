@@ -3,6 +3,7 @@ package com.myvault.comments;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,19 @@ public class CommentController {
   ) {}
 
   public record UpdateComment(@NotBlank @Size(max = 4000) String body) {}
+
+  public record SyncComment(
+      String id,
+      @NotBlank String itemId,
+      @NotBlank String itemType,
+      String vaultId,
+      String parentCommentId,
+      @NotBlank @Size(max = 4000) String body,
+      Instant createdAt,
+      Instant updatedAt,
+      Instant deletedAt,
+      int version
+  ) {}
 
   @GetMapping
   public List<Comment> list(
@@ -52,6 +66,18 @@ public class CommentController {
   public Comment create(Authentication authentication, @Valid @RequestBody CreateComment input) {
     return service.create(userId(authentication), input.id(), input.itemId(),
         input.itemType(), input.vaultId(), input.parentCommentId(), input.body());
+  }
+
+  @GetMapping("/sync")
+  public List<Comment> syncList(Authentication authentication) {
+    return service.syncList(userId(authentication));
+  }
+
+  @PostMapping("/sync")
+  public Comment sync(Authentication authentication, @Valid @RequestBody SyncComment input) {
+    return service.sync(userId(authentication), input.id(), input.itemId(), input.itemType(),
+        input.vaultId(), input.parentCommentId(), input.body(), input.createdAt(),
+        input.updatedAt(), input.deletedAt(), input.version());
   }
 
   @PostMapping("/{id}/replies")

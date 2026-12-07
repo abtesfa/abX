@@ -216,11 +216,11 @@ Future<void> _addTask() async {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        Expanded(
+                        const Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Create a task',
                                 style: TextStyle(
                                   fontSize: 19,
@@ -228,10 +228,10 @@ Future<void> _addTask() async {
                                   color: AppColors.ink,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
+                              SizedBox(height: 4),
+                              const Text(
                                 'Organize your work and stay on track',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.secondary,
                                 ),
@@ -575,9 +575,9 @@ Future<void> _addTask() async {
                       22,
                       20,
                     ),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
+                    decoration: const BoxDecoration(
+                      border: const Border(
+                        top: const BorderSide(
                           color: AppColors.border,
                         ),
                       ),
@@ -597,7 +597,7 @@ Future<void> _addTask() async {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(13),
                               ),
-                              side: BorderSide(
+                              side: const BorderSide(
                                 color: AppColors.border,
                               ),
                             ),
@@ -894,7 +894,7 @@ Future<void> _addTask() async {
       child: Center(
         child: Column(
           children: [
-            Icon(
+            const Icon(
               Icons.task_alt_rounded,
               size: 48,
               color: AppColors.secondary,
@@ -1164,11 +1164,11 @@ InputDecoration _taskInputDecoration({
     ),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: AppColors.border),
+      borderSide: const BorderSide(color: AppColors.border),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: AppColors.border),
+      borderSide: const BorderSide(color: AppColors.border),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
