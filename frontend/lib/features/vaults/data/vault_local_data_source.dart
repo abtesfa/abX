@@ -1,0 +1,212 @@
+
+import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/local_database.dart';
+
+class VaultLocalDataSource {
+  final Uuid _uuid = const Uuid();
+
+  Future<void> ensurePersonalVault() async {
+    final db = await LocalDatabase.instance.database;
+
+    final rows = await db.query(
+      'vaults',
+      where: 'is_personal = 1 AND is_deleted = 0',
+      limit: 1,
+    );
+
+    if (rows.isNotEmpty) return;
+
+    final now = DateTime.now().toIso8601String();
+
+    await db.insert('vaults', {
+      'id': _uuid.v4(),
+      'name': 'My Personal Vault',
+      'description': 'Your private device vault',
+      'owner_id': null,
+      'is_personal': 1,
+      'created_at': now,
+      'updated_at': now,
+      'is_deleted': 0,
+      'sync_status': 'pending',
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getVaults() async {
+    final db = await LocalDatabase.instance.database;
+
+    return db.query(
+      'vaults',
+      where: 'is_deleted = 0',
+      orderBy: 'is_personal DESC, created_at ASC',
+    );
+  }
+
+  Future<String> createVault({
+    required String name,
+    String? description,
+    bool isPersonal = false,
+  }) async {
+    final db = await LocalDatabase.instance.database;
+    final now = DateTime.now().toIso8601String();
+    final id = _uuid.v4();
+
+    if (isPersonal) {
+      await ensurePersonalVault();
+
+      final existing = await db.query(
+        'vaults',
+        columns: ['id'],
+        where: 'is_personal = 1 AND is_deleted = 0',
+        limit: 1,
+      );
+
+      if (existing.isNotEmpty) {
+        return existing.first['id'] as String;
+      }
+    }
+
+    await db.insert('vaults', {
+      'id': id,
+      'name': name.trim(),
+      'description': description?.trim(),
+      'owner_id': null,
+      'is_personal': isPersonal ? 1 : 0,
+      'created_at': now,
+      'updated_at': now,
+      'is_deleted': 0,
+      'sync_status': 'pending',
+    });
+
+    return id;
+  }
+
+  Future<List<Map<String, Object?>>> getMembers(
+    String vaultId,
+  ) async {
+    final db = await LocalDatabase.instance.database;
+
+    return db.query(
+      'vault_members',
+      where: 'vault_id = ?',
+      whereArgs: [vaultId],
+      orderBy: 'added_at ASC',
+    );
+  }
+
+  Future<void> addMember({
+    required String vaultId,
+    required String userId,
+    String role = 'viewer',
+  }) async {
+    final db = await LocalDatabase.instance.database;
+    final now = DateTime.now().toIso8601String();
+
+    await db.insert(
+      'vault_members',
+      {
+        'id': _uuid.v4(),
+        'vault_id': vaultId,
+        'user_id': userId.trim(),
+        'role': role,
+        'status': 'invited',
+        'added_at': now,
+        'updated_at': now,
+        'sync_status': 'pending',
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> updateMemberRole({
+    required String memberId,
+    required String role,
+  }) async {
+    final db = await LocalDatabase.instance.database;
+
+    await db.update(
+      'vault_members',
+      {
+        'role': role,
+        'updated_at': DateTime.now().toIso8601String(),
+        'sync_status': 'pending',
+      },
+      where: 'id = ?',
+      whereArgs: [memberId],
+    );
+  }
+
+  Future<void> removeMember(String memberId) async {
+    final db = await LocalDatabase.instance.database;
+
+    await db.update(
+      'vault_members',
+      {
+        'status': 'removed',
+        'updated_at': DateTime.now().toIso8601String(),
+        'sync_status': 'pending',
+      },
+      where: 'id = ?',
+      whereArgs: [memberId],
+    );
+  }
+
+  Future<void> assignContentToVault({
+    required String itemId,
+    required String itemType,
+    String? vaultId,
+  }) async {
+    final table = switch (itemType) {
+      'note' => 'notes',
+      'task' => 'tasks',
+      'collection' => 'collections',
+      'bookmark' => 'bookmarks',
+      'document' || 'photo' || 'video' || 'file' => 'vault_files',
+      _ => throw ArgumentError('Unsupported content type: $itemType'),
+    };
+
+    final db = await LocalDatabase.instance.database;
+
+    await db.update(
+      table,
+      {
+        'vault_id': vaultId,
+        'updated_at': DateTime.now().toIso8601String(),
+        'sync_status': 'pending',
+      },
+      where: 'id = ?',
+      whereArgs: [itemId],
+    );
+  }
+
+  Future<void> deleteVault(String vaultId) async {
+    final db = await LocalDatabase.instance.database;
+
+    await db.transaction((txn) async {
+      final now = DateTime.now().toIso8601String();
+
+      await txn.update(
+        'vaults',
+        {
+          'is_deleted': 1,
+          'updated_at': now,
+          'sync_status': 'pending',
+        },
+        where: 'id = ? AND is_personal = 0',
+        whereArgs: [vaultId],
+      );
+
+      await txn.update(
+        'vault_members',
+        {
+          'status': 'removed',
+          'updated_at': now,
+          'sync_status': 'pending',
+        },
+        where: 'vault_id = ?',
+        whereArgs: [vaultId],
+      );
+    });
+  }
+}
