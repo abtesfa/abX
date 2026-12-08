@@ -731,9 +731,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
               color: AppColors.coral.withValues(alpha: 0.7),
             ),
             const SizedBox(height: 15),
-            Text(
+            const Text(
               'No documents found',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -763,7 +763,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AbxAppBar(
+      appBar: const AbxAppBar(
         title: 'Documents',
         subtitle: 'Your files and documents',
       ),

@@ -392,9 +392,9 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
 
                   return Stack(
                     children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
+                      const Positioned.fill(
+                        child: const DecoratedBox(
+                          decoration: const BoxDecoration(
                             color: Colors.black,
                           ),
                         ),
@@ -458,10 +458,10 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
+                const Expanded(
+                  child: const Text(
                     'Explore • Organize • Remember',
-                    style: TextStyle(fontSize: 11, color: Color(0xFFB3B3B3)),
+                    style: const TextStyle(fontSize: 11, color: const Color(0xFFB3B3B3)),
                   ),
                 ),
                 IconButton(
@@ -491,9 +491,9 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             label: const Text('Back'),
           ),
           const SizedBox(width: 8),
-          Text(
+          const Text(
             'World',
-            style: const TextStyle(color: Color(0xFFB3B3B3)),
+            style: TextStyle(color: Color(0xFFB3B3B3)),
           ),
           for (final item in history) ...[
             const Icon(Icons.chevron_right, size: 17),
@@ -784,25 +784,25 @@ class _VaultCastle extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
+      child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          const Icon(
             Icons.shield_moon_outlined,
             color: AppColors.explorerAccent,
             size: 36,
           ),
-          Text(
+          const Text(
             'abX WORLD',
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),
           ),
-          Text(
+          const Text(
             'Explorer World',
-            style: TextStyle(
+            style: const TextStyle(
               color: AppColors.explorerAccent,
               fontSize: 11,
               fontWeight: FontWeight.w600,

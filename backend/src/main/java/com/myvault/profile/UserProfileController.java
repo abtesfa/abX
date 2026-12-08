@@ -100,18 +100,51 @@ public class UserProfileController {
           HttpStatus.PAYLOAD_TOO_LARGE,
           "Profile image must be 5 MB or smaller");
     }
-    String mime = file.getContentType();
-    if (mime == null || !mime.matches("image/(jpeg|png|webp)")) {
+    byte[] image = file.getBytes();
+    String mime = detectImageMime(image);
+    if (mime == null) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST,
           "Only JPG, PNG, or WebP images are supported");
     }
 
     User user = current(principal);
-    user.setProfileImage(file.getBytes());
+    user.setProfileImage(image);
     user.setProfileImageMime(mime);
     users.save(user);
     return Map.of("message", "Profile photo updated");
+  }
+
+  private String detectImageMime(byte[] image) {
+    if (image.length >= 3
+        && (image[0] & 0xff) == 0xff
+        && (image[1] & 0xff) == 0xd8
+        && (image[2] & 0xff) == 0xff) {
+      return "image/jpeg";
+    }
+    if (image.length >= 8
+        && (image[0] & 0xff) == 0x89
+        && image[1] == 0x50
+        && image[2] == 0x4e
+        && image[3] == 0x47
+        && image[4] == 0x0d
+        && image[5] == 0x0a
+        && image[6] == 0x1a
+        && image[7] == 0x0a) {
+      return "image/png";
+    }
+    if (image.length >= 12
+        && image[0] == 'R'
+        && image[1] == 'I'
+        && image[2] == 'F'
+        && image[3] == 'F'
+        && image[8] == 'W'
+        && image[9] == 'E'
+        && image[10] == 'B'
+        && image[11] == 'P') {
+      return "image/webp";
+    }
+    return null;
   }
 
   @GetMapping("/avatar")

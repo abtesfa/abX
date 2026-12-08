@@ -1,6 +1,5 @@
 import 'dart:io';
 
-
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -19,12 +18,10 @@ class LocalDatabase {
 
     final dir = await getApplicationDocumentsDirectory();
     final databasePath = p.join(dir.path, 'my_vault.db');
-  
 
     _database = await openDatabase(
       databasePath,
-      version: 12,
-
+      version: 13,
       onCreate: (db, version) async {
         await _create(db);
         await _upgradeToV4(db);
@@ -33,9 +30,9 @@ class LocalDatabase {
         await _upgradeToV10(db);
         await _upgradeToV11(db);
         await _upgradeToV12(db);
+        await _upgradeToV13(db);
         await _seedDemoDataIfEmpty(db);
       },
-
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createShared(db);
@@ -91,6 +88,10 @@ class LocalDatabase {
           await _upgradeToV12(db);
         }
 
+        if (oldVersion < 13) {
+          await _upgradeToV13(db);
+        }
+
         // Seed only after all required migrations are completed.
         if (oldVersion < 7) {
           await _seedDemoDataIfEmpty(db);
@@ -115,6 +116,7 @@ class LocalDatabase {
         description TEXT,
         is_favorite INTEGER NOT NULL DEFAULT 0,
         is_deleted INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT,
         updated_at TEXT NOT NULL,
         sync_status TEXT NOT NULL DEFAULT 'pending'
       )
@@ -646,6 +648,16 @@ class LocalDatabase {
     }
   }
 
+  Future<void> _upgradeToV13(Database db) async {
+    await _addColumnIfMissing(db, 'notes', 'created_at', 'TEXT');
+    final now = DateTime.now().toIso8601String();
+    await db.update(
+      'notes',
+      {'created_at': now},
+      where: 'created_at IS NULL',
+    );
+  }
+
   Future<void> _seedDemoDataIfEmpty(Database db) async {
     final tables = [
       'notes',
@@ -683,9 +695,7 @@ class LocalDatabase {
     for (var index = 1; index <= 10; index++) {
       final suffix = index.toString().padLeft(2, '0');
 
-      final timestamp = now
-          .subtract(Duration(days: index))
-          .toIso8601String();
+      final timestamp = now.subtract(Duration(days: index)).toIso8601String();
 
       final noteId = 'demo-note-$suffix';
 
@@ -779,9 +789,7 @@ class LocalDatabase {
       for (var index = 1; index <= 10; index++) {
         final suffix = index.toString().padLeft(2, '0');
 
-        final timestamp = now
-            .subtract(Duration(days: index))
-            .toIso8601String();
+        final timestamp = now.subtract(Duration(days: index)).toIso8601String();
 
         final videoSubcategory = index % 3 == 0
             ? 'Study'
@@ -796,9 +804,7 @@ class LocalDatabase {
           'mime_type': null,
           'size_bytes': 0,
           'category': category,
-          'subcategory': category == 'video'
-              ? videoSubcategory
-              : 'Personal',
+          'subcategory': category == 'video' ? videoSubcategory : 'Personal',
           'description':
               'Sample $category entry. Replace with an imported file.',
           'is_favorite': 0,
@@ -824,12 +830,10 @@ class LocalDatabase {
     if (info.isEmpty) return;
 
     final columns = {
-      for (final row in info)
-        row['name'] as String: row,
+      for (final row in info) row['name'] as String: row,
     };
 
-    final taskRequired =
-        (columns['task_id']?['notnull'] as int? ?? 0) == 1;
+    final taskRequired = (columns['task_id']?['notnull'] as int? ?? 0) == 1;
 
     final itemRequired =
         (columns['linked_item_id']?['notnull'] as int? ?? 0) == 1;
@@ -918,9 +922,7 @@ class LocalDatabase {
       'PRAGMA table_info($table)',
     );
 
-    final columns = result
-        .map((item) => item['name'] as String)
-        .toSet();
+    final columns = result.map((item) => item['name'] as String).toSet();
 
     if (!columns.contains(column)) {
       await db.execute(
@@ -965,6 +967,4 @@ class LocalDatabase {
     }
     await NotificationService.instance.cancelAll();
   }
-
-
 }

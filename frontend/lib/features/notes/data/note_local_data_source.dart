@@ -1,4 +1,3 @@
-
 import '../../../core/database/local_database.dart';
 
 class NoteLocalDataSource {
@@ -67,6 +66,7 @@ class NoteLocalDataSource {
         'description': null,
         'is_favorite': 0,
         'is_deleted': 0,
+        'created_at': now,
         'updated_at': now,
         'sync_status': 'pending',
         'vault_id': null,

@@ -1161,6 +1161,7 @@ class SyncService {
         'is_favorite': row['favorite'] == true ? 1 : 0,
         'is_deleted': row['deleted'] == true ? 1 : 0,
         'vault_id': row['vaultId'],
+        'created_at': _timestamp(row['createdAt']),
         'updated_at': _timestamp(row['updatedAt']),
         'sync_status': 'synced',
       };
