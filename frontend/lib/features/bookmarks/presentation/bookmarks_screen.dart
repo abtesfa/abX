@@ -10,7 +10,6 @@ import '../../../shared/widgets/abx_mock_preview.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
-import '../../comments/presentation/widgets/comment_count_button.dart';
 import '../../content/presentation/content_detail_screen.dart';
 
 class BookmarksScreen extends StatefulWidget {
@@ -98,79 +97,84 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               top: false,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: BoxConstraints(
+                    maxWidth: 560,
+                    maxHeight: availableHeight * 0.82,
+                  ),
                   child: SizedBox(
                     width: double.infinity,
-                    height: availableHeight * 0.82,
                     child: Material(
                       color: AppColors.surfaceAlt,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(24),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 12),
-                          Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: AppColors.border,
-                              borderRadius: BorderRadius.circular(4),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: 12),
+                            Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: AppColors.border,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        AppColors.coral.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(13),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 18, 12, 14),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.coral
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: Icon(
+                                      Icons.add_link_rounded,
+                                      color: AppColors.coral,
+                                    ),
                                   ),
-                                  child: Icon(
-                                    Icons.add_link_rounded,
-                                    color: AppColors.coral,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Save a link',
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.ink,
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Save a link',
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.ink,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Keep a useful website in your library',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.secondary,
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Keep a useful website in your library',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.secondary,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Close',
-                                  onPressed: () => Navigator.pop(sheetContext),
-                                  icon: const Icon(Icons.close),
-                                ),
-                              ],
+                                  IconButton(
+                                    tooltip: 'Close',
+                                    onPressed: () =>
+                                        Navigator.pop(sheetContext),
+                                    icon: const Icon(Icons.close),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: SingleChildScrollView(
+                            Padding(
                               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                               child: Column(
                                 children: [
@@ -227,83 +231,84 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                 ],
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () =>
-                                        Navigator.pop(sheetContext),
-                                    child: const Text('Cancel'),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  flex: 2,
-                                  child: FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.coral,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 14,
-                                      ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () =>
+                                          Navigator.pop(sheetContext),
+                                      child: const Text('Cancel'),
                                     ),
-                                    onPressed: () {
-                                      final title = titleController.text.trim();
-                                      var url = urlController.text.trim();
-
-                                      if (title.isEmpty || url.isEmpty) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Enter a title and website URL.',
-                                            ),
-                                          ),
-                                        );
-                                        return;
-                                      }
-
-                                      if (!url.startsWith('https://') &&
-                                          !url.startsWith('http://')) {
-                                        url = 'https://$url';
-                                      }
-
-                                      final uri = Uri.tryParse(url);
-
-                                      if (uri == null ||
-                                          !uri.hasAuthority ||
-                                          uri.host.isEmpty) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Enter a valid website URL.',
-                                            ),
-                                          ),
-                                        );
-                                        return;
-                                      }
-
-                                      Navigator.pop(sheetContext, {
-                                        'title': title,
-                                        'url': url,
-                                        'description':
-                                            descriptionController.text.trim(),
-                                        'category': selectedLinkCategory,
-                                      });
-                                    },
-                                    icon:
-                                        const Icon(Icons.bookmark_add_outlined),
-                                    label: const Text('Save link'),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    flex: 2,
+                                    child: FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppColors.coral,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 14,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        final title =
+                                            titleController.text.trim();
+                                        var url = urlController.text.trim();
+
+                                        if (title.isEmpty || url.isEmpty) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Enter a title and website URL.',
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+
+                                        if (!url.startsWith('https://') &&
+                                            !url.startsWith('http://')) {
+                                          url = 'https://$url';
+                                        }
+
+                                        final uri = Uri.tryParse(url);
+
+                                        if (uri == null ||
+                                            !uri.hasAuthority ||
+                                            uri.host.isEmpty) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Enter a valid website URL.',
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+
+                                        Navigator.pop(sheetContext, {
+                                          'title': title,
+                                          'url': url,
+                                          'description':
+                                              descriptionController.text.trim(),
+                                          'category': selectedLinkCategory,
+                                        });
+                                      },
+                                      icon: const Icon(
+                                          Icons.bookmark_add_outlined),
+                                      label: const Text('Save link'),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -338,7 +343,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       'vault_id': null,
     });
 
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        selectedCategory = result['category'] ?? 'All';
+      });
+    }
   }
 
   Future<void> _toggleFavorite(Map<String, Object?> item) async {
@@ -489,36 +498,58 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final isFavorite = (item['is_favorite'] as int? ?? 0) == 1;
 
     return VaultCard(
+      padding: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: AppColors.paleCoral,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     _categoryIcon(category),
                     color: AppColors.coral,
+                    size: 18,
                   ),
                 ),
-                const Spacer(),
-                IconButton(
-                  tooltip: isFavorite ? 'Remove favorite' : 'Add to favorites',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _toggleFavorite(item),
-                  icon: Icon(
-                    isFavorite ? Icons.star : Icons.star_border,
-                    color: isFavorite ? Colors.amber : null,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openBookmark(id),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          url,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Theme.of(context).textTheme.bodySmall?.color,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 PopupMenuButton<String>(
+                  iconSize: 18,
                   onSelected: (value) async {
                     switch (value) {
                       case 'favorite':
@@ -529,6 +560,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         break;
                       case 'share':
                         await _share(title, url);
+                        break;
+                      case 'comments':
+                        await _openComments(id, title);
                         break;
                       case 'delete':
                         await _delete(id);
@@ -551,6 +585,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       child: Text('Share link'),
                     ),
                     const PopupMenuItem(
+                      value: 'comments',
+                      child: Text('Comments'),
+                    ),
+                    const PopupMenuItem(
                       value: 'delete',
                       child: Text('Delete link'),
                     ),
@@ -558,41 +596,13 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => _openBookmark(id),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    url,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).textTheme.bodySmall?.color,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+            const Spacer(),
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
+                    horizontal: 7,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.paleCoral,
@@ -602,16 +612,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     category,
                     style: TextStyle(
                       color: AppColors.coral,
-                      fontSize: 10,
+                      fontSize: 9,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                const Spacer(),
-                CommentCountButton(
-                  itemId: id,
-                  itemType: 'bookmark',
-                  onPressed: () => _openComments(id, title),
                 ),
               ],
             ),
@@ -753,7 +757,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                           crossAxisCount: crossAxisCount,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          mainAxisExtent: 190,
+                          mainAxisExtent: 112,
                         ),
                         itemBuilder: (context, index) {
                           return _buildBookmarkCard(items[index]);

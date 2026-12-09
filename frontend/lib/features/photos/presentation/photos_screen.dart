@@ -592,13 +592,15 @@ class _PhotosScreenState extends State<PhotosScreen> {
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
 
-                    final crossAxisCount = width >= 1100
-                        ? 5
-                        : width >= 800
-                            ? 4
-                            : width >= 550
-                                ? 3
-                                : 2;
+                    final crossAxisCount = width >= 1300
+                        ? 6
+                        : width >= 950
+                            ? 5
+                            : width >= 650
+                                ? 4
+                                : width >= 400
+                                    ? 3
+                                    : 2;
 
                     return GridView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
@@ -606,7 +608,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
                         crossAxisCount: crossAxisCount,
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
-                        childAspectRatio: 0.92,
+                        childAspectRatio: 1.05,
                       ),
                       itemCount: photos.length,
                       itemBuilder: (context, index) {

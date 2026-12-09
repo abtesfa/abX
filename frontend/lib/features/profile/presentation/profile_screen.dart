@@ -81,6 +81,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _viewPhoto() {
+    final avatar = _avatar;
+    if (avatar == null) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                child: Image.memory(avatar, fit: BoxFit.contain),
+              ),
+            ),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: IconButton(
+                  tooltip: 'Close photo',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _editProfile() async {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: _nameController.text);
@@ -342,21 +373,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Stack(
                           children: [
-                            CircleAvatar(
-                              radius: 54,
-                              backgroundColor: AppColors.paleCoral,
-                              backgroundImage: _avatar == null
-                                  ? null
-                                  : MemoryImage(_avatar!),
-                              child: _avatar == null
-                                  ? Icon(
-                                      Icons.person_outline,
-                                      size: 52,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
-                                    )
-                                  : null,
+                            GestureDetector(
+                              onTap: _avatar == null ? null : _viewPhoto,
+                              child: CircleAvatar(
+                                radius: 54,
+                                backgroundColor: AppColors.paleCoral,
+                                backgroundImage: _avatar == null
+                                    ? null
+                                    : MemoryImage(_avatar!),
+                                child: _avatar == null
+                                    ? Icon(
+                                        Icons.person_outline,
+                                        size: 52,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      )
+                                    : null,
+                              ),
                             ),
                             Positioned(
                               right: 0,
@@ -379,9 +413,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 16),
                         Text(
                           _nameController.text,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -413,7 +448,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Delete account',
                     style: TextStyle(color: AppColors.danger),
                   ),
-                  subtitle: const Text('Permanently delete your account and data'),
+                  subtitle:
+                      const Text('Permanently delete your account and data'),
                   onTap: _busy ? null : _deleteAccount,
                 ),
                 if (_busy)

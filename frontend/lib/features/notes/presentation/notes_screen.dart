@@ -529,162 +529,172 @@ class _NotesScreenState extends State<NotesScreen> {
 
   // Attractive note grid.
   Widget _buildNoteGrid(List<Map<String, Object?>> notes) {
-    return GridView.builder(
-      padding: const EdgeInsets.only(bottom: 96),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 16,
-        mainAxisExtent: 205,
-      ),
-      itemCount: notes.length,
-      itemBuilder: (context, index) {
-        final note = notes[index];
-        final id = note['id'] as String;
-        final favorite = (note['is_favorite'] as int? ?? 0) == 1;
-        final count = note['comment_count'] as int? ?? 0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 600
+                ? 3
+                : 2;
 
-        return Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppColors.secondary.withValues(alpha: 0.12),
-            ),
+        return GridView.builder(
+          padding: const EdgeInsets.only(bottom: 96),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 174,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon and menu.
-              Row(
+          itemCount: notes.length,
+          itemBuilder: (context, index) {
+            final note = notes[index];
+            final id = note['id'] as String;
+            final favorite = (note['is_favorite'] as int? ?? 0) == 1;
+            final count = note['comment_count'] as int? ?? 0;
+
+            return Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.sticky_note_2_outlined,
-                    color: AppColors.coral,
-                    size: 19,
-                  ),
-                  const Spacer(),
-                  if (favorite)
-                    Icon(
-                      Icons.favorite,
-                      size: 13,
-                      color: AppColors.coral,
-                    ),
-                  PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    iconSize: 18,
-                    onSelected: (value) => _changeNote(id, value),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'favorite',
-                        child: Text(
-                          favorite ? 'Remove favorite' : 'Add to favorites',
-                          style: const TextStyle(fontSize: 12),
-                        ),
+                  // Icon and menu.
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.sticky_note_2_outlined,
+                        color: AppColors.coral,
+                        size: 19,
                       ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text(
-                          'Move to recycle bin',
-                          style: TextStyle(fontSize: 12),
+                      const Spacer(),
+                      if (favorite)
+                        Icon(
+                          Icons.favorite,
+                          size: 13,
+                          color: AppColors.coral,
                         ),
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        iconSize: 18,
+                        onSelected: (value) => _changeNote(id, value),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'favorite',
+                            child: Text(
+                              favorite ? 'Remove favorite' : 'Add to favorites',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text(
+                              'Move to recycle bin',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // Title.
+                  GestureDetector(
+                    onTap: () => _openNote(id),
+                    child: Text(
+                      '${note['title']}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // Content.
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => _openNote(id),
+                      child: Text(
+                        '${note['content']}',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const Divider(height: 1),
+
+                  const SizedBox(height: 10),
+
+                  // Working comments button and count.
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _showComments(note),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 5,
+                        horizontal: 2,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 15,
+                            color: AppColors.coral,
+                          ),
+                          const SizedBox(width: 6),
+                          const Expanded(
+                            child: Text(
+                              'Comments',
+                              style: TextStyle(fontSize: 12),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.paleCoral,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$count',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.coral,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
-
-              const SizedBox(height: 12),
-
-              // Title.
-              GestureDetector(
-                onTap: () => _openNote(id),
-                child: Text(
-                  '${note['title']}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // Content.
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => _openNote(id),
-                  child: Text(
-                    '${note['content']}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                ),
-              ),
-
-              const Divider(height: 1),
-
-              const SizedBox(height: 10),
-
-              // Working comments button and count.
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => _showComments(note),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 2,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.chat_bubble_outline,
-                        size: 15,
-                        color: AppColors.coral,
-                      ),
-                      const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'Comments',
-                          style: TextStyle(fontSize: 12),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.paleCoral,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '$count',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.coral,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

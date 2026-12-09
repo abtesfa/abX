@@ -605,12 +605,12 @@ class _VideosScreenState extends State<VideosScreen> {
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
 
-                    final columns = width >= 1000
-                        ? 4
-                        : width >= 650
-                            ? 3
-                            : width >= 400
-                                ? 2
+                    final columns = width >= 1200
+                        ? 5
+                        : width >= 850
+                            ? 4
+                            : width >= 420
+                                ? 3
                                 : 2;
 
                     return GridView.builder(
@@ -620,7 +620,7 @@ class _VideosScreenState extends State<VideosScreen> {
                         crossAxisCount: columns,
                         crossAxisSpacing: 9,
                         mainAxisSpacing: 9,
-                        mainAxisExtent: 205,
+                        mainAxisExtent: 168,
                       ),
                       itemBuilder: (context, index) {
                         return _videoCard(items[index]);

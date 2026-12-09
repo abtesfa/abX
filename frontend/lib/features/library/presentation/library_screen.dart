@@ -8,7 +8,6 @@ import '../../../shared/widgets/abx_app_bar.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
-import '../../comments/presentation/widgets/comment_count_button.dart';
 import '../../content/presentation/content_detail_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -462,7 +461,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     if (!mounted) return;
 
-    setState(_refresh);
+    setState(() {
+      selectedCategory = 'All';
+      _refresh();
+    });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -628,8 +630,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(11),
@@ -637,28 +639,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     child: Icon(
                       _fileIcon(file),
                       color: color,
-                      size: 24,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: isFavorite ? 'Remove favorite' : 'Add favorite',
-                    onPressed: () => _toggleFavorite(file),
-                    icon: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: isFavorite ? Colors.red : Colors.grey,
                       size: 20,
                     ),
                   ),
+                  const Spacer(),
                   PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    iconSize: 20,
+                    iconSize: 18,
                     onSelected: (value) async {
                       if (value == 'share') {
                         await service.shareFile('${file['path']}');
                       } else if (value == 'favorite') {
                         await _toggleFavorite(file);
+                      } else if (value == 'comments') {
+                        await _openComments(id);
                       } else if (value == 'delete') {
                         await _delete(id);
                       }
@@ -673,6 +666,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         child: Text(
                           isFavorite ? 'Remove favorite' : 'Add favorite',
                         ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'comments',
+                        child: Text('Comments'),
                       ),
                       const PopupMenuItem(
                         value: 'delete',
@@ -692,7 +689,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 '${_fileType(file)} • $sizeText',
                 maxLines: 1,
@@ -703,14 +700,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               const SizedBox(height: 3),
-              SizedBox(
-                height: 32,
-                child: CommentCountButton(
-                  itemId: id,
-                  itemType: 'document',
-                  onPressed: () => _openComments(id),
-                ),
-              ),
             ],
           ),
         ),
@@ -804,11 +793,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
 
-                    final columns = width >= 1100
+                    final columns = width >= 1200
                         ? 5
-                        : width >= 800
+                        : width >= 850
                             ? 4
-                            : width >= 550
+                            : width >= 500
                                 ? 3
                                 : 2;
 
@@ -818,7 +807,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         crossAxisCount: columns,
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
-                        childAspectRatio: 0.95,
+                        mainAxisExtent: 148,
                       ),
                       itemCount: files.length,
                       itemBuilder: (context, index) {
