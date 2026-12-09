@@ -5,7 +5,6 @@ import com.myvault.user.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -79,10 +78,10 @@ public class PasswordResetService {
       jdbc.update(
           "INSERT INTO password_reset_tokens "
               + "(user_id, token_hash, expires_at, created_at) "
-              + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
+              + "VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 15 MINUTE), "
+              + "CURRENT_TIMESTAMP)",
           user.getId(),
-          tokenHash,
-          java.sql.Timestamp.from(Instant.now().plusSeconds(15 * 60)));
+          tokenHash);
 
       SimpleMailMessage message = new SimpleMailMessage();
       message.setFrom(sender);
