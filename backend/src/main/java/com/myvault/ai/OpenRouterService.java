@@ -7,29 +7,48 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Service
 public class OpenRouterService {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(OpenRouterService.class);
+
     private final RestClient restClient;
     private final String model;
     private final boolean configured;
 
     public OpenRouterService(
-            @Value("${openrouter.api-key}") String apiKey,
-            @Value("${openrouter.base-url}") String baseUrl,
-            @Value("${openrouter.model}") String model,
+            @Value("${openrouter.api-key:}") String apiKey,
+            @Value("${openrouter.base-url:https://openrouter.ai/api/v1}") String baseUrl,
+            @Value("${openrouter.model:}") String model,
             @Value("${openrouter.timeout-seconds:60}") long timeoutSeconds) {
 
-        this.model = model;
-        this.configured = apiKey != null && !apiKey.isBlank();
+        this.model = model == null ? "" : model.trim();
+
+        String safeApiKey = apiKey == null ? "" : apiKey.trim();
+        String safeBaseUrl = baseUrl == null ? "" : baseUrl.trim();
+
+        this.configured = !safeApiKey.isBlank()
+                && !safeBaseUrl.isBlank()
+                && !this.model.isBlank();
+
+        if (timeoutSeconds <= 0) {
+            throw new IllegalArgumentException(
+                    "OpenRouter timeout must be greater than zero."
+            );
+        }
 
         SimpleClientHttpRequestFactory factory =
                 new SimpleClientHttpRequestFactory();
@@ -38,18 +57,24 @@ public class OpenRouterService {
         factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
 
         RestClient.Builder builder = RestClient.builder()
-                .baseUrl(baseUrl)
+                .baseUrl(safeBaseUrl)
                 .requestFactory(factory)
                 .defaultHeader(
                         HttpHeaders.CONTENT_TYPE,
                         MediaType.APPLICATION_JSON_VALUE
+                )
+                .defaultHeader(
+                        HttpHeaders.ACCEPT,
+                        MediaType.APPLICATION_JSON_VALUE
                 );
-        if (configured) {
+
+        if (!safeApiKey.isBlank()) {
             builder.defaultHeader(
                     HttpHeaders.AUTHORIZATION,
-                    "Bearer " + apiKey
+                    "Bearer " + safeApiKey
             );
         }
+
         this.restClient = builder.build();
     }
 
@@ -60,12 +85,26 @@ public class OpenRouterService {
 
         if (!configured) {
             throw new IllegalStateException(
-                    "The AI provider is not configured. Set OPENROUTER_API_KEY on the backend."
+                    "The AI provider is not configured. "
+                    + "Check OPENROUTER_API_KEY and the OpenRouter settings."
             );
         }
+
         if (message == null || message.isBlank()) {
             throw new IllegalArgumentException(
                     "Message cannot be empty."
+            );
+        }
+
+        if (message.length() > 10000) {
+            throw new IllegalArgumentException(
+                    "Message cannot exceed 10000 characters."
+            );
+        }
+
+        if (history != null && history.size() > 40) {
+            throw new IllegalArgumentException(
+                    "Too many history messages. Maximum is 40."
             );
         }
 
@@ -78,35 +117,47 @@ public class OpenRouterService {
                 "content", getSystemPrompt(selectedMode)
         ));
 
-        if (history != null && !history.isEmpty()) {
+        if (history != null) {
             for (AiController.ChatMessage item : history) {
-                if (item == null || item.content() == null
-                        || item.content().isBlank()) {
+                if (item == null) {
                     continue;
                 }
 
                 String role = item.role();
+                String content = item.content();
 
                 if (!"user".equals(role) && !"assistant".equals(role)) {
+                    throw new IllegalArgumentException(
+                            "Invalid conversation history role."
+                    );
+                }
+
+                if (content == null || content.isBlank()) {
                     continue;
+                }
+
+                if (content.length() > 10000) {
+                    throw new IllegalArgumentException(
+                            "A history message is too long."
+                    );
                 }
 
                 messages.add(Map.of(
                         "role", role,
-                        "content", item.content()
+                        "content", content
                 ));
             }
-        } else {
-            messages.add(Map.of(
-                    "role", "user",
-                    "content", message
-            ));
         }
 
-        Map<String, Object> request = Map.of(
-                "model", model,
-                "messages", messages
-        );
+        // Always add the current message exactly once.
+        messages.add(Map.of(
+                "role", "user",
+                "content", message
+        ));
+
+        Map<String, Object> request = new HashMap<>();
+        request.put("model", model);
+        request.put("messages", messages);
 
         try {
             Map<?, ?> response = restClient.post()
@@ -118,6 +169,7 @@ public class OpenRouterService {
             if (response == null
                     || !(response.get("choices") instanceof List<?> choices)
                     || choices.isEmpty()) {
+
                 throw new IllegalStateException(
                         "OpenRouter returned an empty response."
                 );
@@ -149,9 +201,34 @@ public class OpenRouterService {
 
             return answer;
 
-        } catch (RestClientException exception) {
+        } catch (HttpStatusCodeException exception) {
+            // Log the HTTP status, but do not expose provider response
+            // details or credentials to the Flutter client.
+            log.error(
+                    "OpenRouter returned HTTP status {}",
+                    exception.getStatusCode()
+            );
+
             throw new IllegalStateException(
-                    "Unable to communicate with OpenRouter.",
+                    "The AI provider rejected the request. "
+                    + "Check the API key, model, credits, and rate limits.",
+                    exception
+            );
+
+        } catch (ResourceAccessException exception) {
+            log.error("Could not connect to OpenRouter: {}", exception.getMessage());
+
+            throw new IllegalStateException(
+                    "Could not connect to the AI provider. "
+                    + "Check the internet connection or timeout.",
+                    exception
+            );
+
+        } catch (RestClientException exception) {
+            log.error("OpenRouter request failed: {}", exception.getMessage());
+
+            throw new IllegalStateException(
+                    "Unable to communicate with the AI provider.",
                     exception
             );
         }
@@ -162,8 +239,8 @@ public class OpenRouterService {
             return "conversation";
         }
 
-        return switch (mode) {
-            case "conversation", "study_help", "project_ideas" -> mode;
+        return switch (mode.trim()) {
+            case "conversation", "study_help", "project_ideas" -> mode.trim();
             default -> throw new IllegalArgumentException(
                     "Invalid AI mode."
             );
@@ -172,50 +249,42 @@ public class OpenRouterService {
 
     private String getSystemPrompt(String mode) {
         return switch (mode) {
-
             case "study_help" -> """
                     You are the ABX Study Assistant.
 
-                    Your role is to help users learn and understand topics.
+                    Help users understand academic subjects clearly.
+                    Explain difficult topics using simple language.
+                    Use examples when they make an explanation easier.
+                    Break complicated topics into smaller steps.
+                    Help users prepare for exams, create study plans,
+                    and practice with questions.
 
-                    Instructions:
-                    - Explain difficult topics in simple language.
-                    - Use clear examples.
-                    - Break complex subjects into smaller steps.
-                    - Provide practice questions when useful.
-                    - Help users prepare for exams and assignments.
-                    - Encourage understanding rather than simply giving answers.
-                    - Use headings and lists when they improve readability.
+                    Be accurate, patient, encouraging, and organized.
+                    Do not invent facts when you are unsure.
                     """;
 
             case "project_ideas" -> """
                     You are the ABX Project Ideas Assistant.
 
-                    Your role is to help users brainstorm, plan, and develop projects.
+                    Help users develop practical software and project ideas.
+                    Suggest useful features, explain possible architectures,
+                    identify development steps, and help plan implementation.
 
-                    Instructions:
-                    - Suggest practical and creative project ideas.
-                    - Explain the purpose and value of each idea.
-                    - Recommend suitable technologies when relevant.
-                    - Break projects into manageable development stages.
-                    - Suggest features, architecture, and improvements.
-                    - Ask for clarification when essential project details are missing.
-                    - Keep recommendations realistic and actionable.
+                    Keep suggestions realistic and clearly organized.
+                    Consider the user's existing technology choices when known.
+                    Do not claim that code has been tested unless it has.
                     """;
 
             default -> """
                     You are the ABX AI Assistant.
 
-                    Help users with their notes, tasks, links, documents,
-                    productivity, programming, learning, and general questions.
+                    Help users with questions, explanations, writing,
+                    planning, productivity, and technical problems.
 
-                    Instructions:
-                    - Be helpful, clear, and accurate.
-                    - Explain technical topics in understandable language.
-                    - Use examples where useful.
-                    - Organize longer answers with headings and lists.
-                    - Do not claim to have accessed private vault data unless
-                      that data has actually been provided in the conversation.
+                    Use clear, friendly, simple language.
+                    Give practical steps when appropriate.
+                    Keep answers organized and relevant to the question.
+                    If you are unsure about something, say so honestly.
                     """;
         };
     }

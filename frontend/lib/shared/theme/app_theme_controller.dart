@@ -3,6 +3,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_colors.dart';
 
+enum AppFontSize {
+  small,
+  normal,
+  large;
+
+  double get scaleFactor => switch (this) {
+        AppFontSize.small => 0.9,
+        AppFontSize.normal => 1,
+        AppFontSize.large => 1.1,
+      };
+}
+
+class AppFontTextScaler extends TextScaler {
+  const AppFontTextScaler({
+    required this.systemScaler,
+    required this.preferenceScale,
+  });
+
+  final TextScaler systemScaler;
+  final double preferenceScale;
+
+  @override
+  double get textScaleFactor => scale(1);
+
+  @override
+  double scale(double fontSize) {
+    final adjustedSize = fontSize < 20 ? fontSize * preferenceScale : fontSize;
+    return systemScaler.scale(adjustedSize);
+  }
+}
+
 class AppThemeController extends ChangeNotifier with WidgetsBindingObserver {
   AppThemeController._() {
     WidgetsBinding.instance.addObserver(this);
@@ -12,12 +43,15 @@ class AppThemeController extends ChangeNotifier with WidgetsBindingObserver {
 
   static const _modeKey = 'abx_theme_mode';
   static const _accentKey = 'abx_accent_color';
+  static const _fontSizeKey = 'abx_font_size';
 
   ThemeMode _mode = ThemeMode.system;
   Color _accentColor = AppColors.coral;
+  AppFontSize _fontSize = AppFontSize.normal;
 
   ThemeMode get mode => _mode;
   Color get accentColor => _accentColor;
+  AppFontSize get fontSize => _fontSize;
 
   static const Map<String, Color> presets = {
     'Coral': Color(0xFFF16B4F),
@@ -42,6 +76,11 @@ class AppThemeController extends ChangeNotifier with WidgetsBindingObserver {
     };
     final savedAccent = preferences.getInt(_accentKey);
     if (savedAccent != null) _accentColor = Color(savedAccent);
+    _fontSize = switch (preferences.getString(_fontSizeKey)) {
+      'small' => AppFontSize.small,
+      'large' => AppFontSize.large,
+      _ => AppFontSize.normal,
+    };
     _applyPalette();
   }
 
@@ -49,11 +88,13 @@ class AppThemeController extends ChangeNotifier with WidgetsBindingObserver {
     if (_mode == value) return;
     _mode = value;
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_modeKey, switch (value) {
-      ThemeMode.light => 'light',
-      ThemeMode.dark => 'dark',
-      ThemeMode.system => 'system',
-    });
+    await preferences.setString(
+        _modeKey,
+        switch (value) {
+          ThemeMode.light => 'light',
+          ThemeMode.dark => 'dark',
+          ThemeMode.system => 'system',
+        });
     _applyPalette();
     notifyListeners();
   }
@@ -64,6 +105,14 @@ class AppThemeController extends ChangeNotifier with WidgetsBindingObserver {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setInt(_accentKey, value.toARGB32());
     _applyPalette();
+    notifyListeners();
+  }
+
+  Future<void> setFontSize(AppFontSize value) async {
+    if (_fontSize == value) return;
+    _fontSize = value;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_fontSizeKey, value.name);
     notifyListeners();
   }
 

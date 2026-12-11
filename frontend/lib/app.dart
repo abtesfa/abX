@@ -19,9 +19,21 @@ class AbxApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: AppThemeController.instance.mode,
-          builder: (context, child) => AppLockGate(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            final mediaQuery = MediaQuery.of(context);
+            return MediaQuery(
+              data: mediaQuery.copyWith(
+                textScaler: AppFontTextScaler(
+                  systemScaler: mediaQuery.textScaler,
+                  preferenceScale:
+                      AppThemeController.instance.fontSize.scaleFactor,
+                ),
+              ),
+              child: AppLockGate(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           onGenerateRoute: AppRouter.onGenerateRoute,
           initialRoute: AppRouter.splash,
         );

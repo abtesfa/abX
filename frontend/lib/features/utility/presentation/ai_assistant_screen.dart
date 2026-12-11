@@ -166,123 +166,169 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     await _refreshConversations();
   }
 
-  Future<void> _send() async {
-    final message = _controller.text.trim();
+ 
+Future<void> _send() async {
+  final message = _controller.text.trim();
 
-    if (message.isEmpty || _sending) return;
+  if (message.isEmpty || _sending) return;
 
-    final selectedMode = _mode;
+  final selectedMode = _mode;
 
-    setState(() {
-      _messages.add(_ChatMessage(text: message, isUser: true));
-      _controller.clear();
-      _sending = true;
-    });
+  setState(() {
+    _messages.add(_ChatMessage(text: message, isUser: true));
+    _controller.clear();
+    _sending = true;
+  });
+
+  _scrollToBottom();
+
+  String? conversationId;
+
+  try {
+    _conversationId ??= await _dataSource.createConversation(
+      mode: selectedMode,
+      title: message.length > 45
+          ? '${message.substring(0, 45)}...'
+          : message,
+    );
+
+    conversationId = _conversationId!;
+
+    await _dataSource.addMessage(
+      conversationId: conversationId,
+      role: 'user',
+      content: message,
+    );
+
+    // Exclude the latest message because the backend adds it separately.
+    final previousMessages = _messages
+        .take(_messages.length - 1)
+        .where((item) => item.text.trim().isNotEmpty)
+        .toList();
+
+    // Send only the most recent 40 previous messages.
+    final history = previousMessages
+        .reversed
+        .take(40)
+        .toList()
+        .reversed
+        .map((item) => {
+              'role': item.isUser ? 'user' : 'assistant',
+              'content': item.text,
+            })
+        .toList();
+
+    final accessToken = await ProfileService.token();
+
+    if (accessToken == null || accessToken.isEmpty) {
+      throw Exception('Sign in before using the AI assistant.');
+    }
+
+    final apiUrl = '${AppConfig.apiBaseUrl}/ai/chat';
+
+    final response = await http
+        .post(
+          Uri.parse(apiUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({
+            'message': message,
+            'mode': selectedMode,
+            'history': history,
+          }),
+        )
+        .timeout(const Duration(seconds: 75));
+
+    Map<String, dynamic> body = {};
 
     try {
-      _conversationId ??= await _dataSource.createConversation(
-          mode: selectedMode,
-          title:
-              message.length > 45 ? '${message.substring(0, 45)}...' : message,
-        );
+      final decoded = jsonDecode(response.body);
 
-      final conversationId = _conversationId!;
-
-      await _dataSource.addMessage(
-        conversationId: conversationId,
-        role: 'user',
-        content: message,
-      );
-
-      final history = _messages
-          .where((item) => item.text.isNotEmpty)
-          .toList()
-          .reversed
-          .take(40)
-          .toList()
-          .reversed
-          .map((item) => {
-                'role': item.isUser ? 'user' : 'assistant',
-                'content': item.text,
-              })
-          .toList();
-      final accessToken = await ProfileService.token();
-      if (accessToken == null || accessToken.isEmpty) {
-        throw Exception('Sign in before using the AI assistant.');
+      if (decoded is Map<String, dynamic>) {
+        body = decoded;
       }
-
-      final response = await http
-          .post(
-            Uri.parse('${AppConfig.apiBaseUrl}/ai/chat'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $accessToken',
-            },
-            body: jsonEncode({
-              'message': message,
-              'mode': selectedMode,
-              'history': history,
-            }),
-          )
-          .timeout(const Duration(seconds: 75));
-
-      final dynamic decoded = jsonDecode(response.body);
-      final Map<String, dynamic> body =
-          decoded is Map<String, dynamic> ? decoded : {};
-
-      String answer;
-
-      if (response.statusCode == 200 && body['success'] == true) {
-        answer = body['answer']?.toString() ?? 'No answer received.';
-      } else {
-        answer = body['message']?.toString() ??
-            'The AI service could not answer that request.';
-      }
-
-      await _dataSource.addMessage(
-        conversationId: conversationId,
-        role: 'assistant',
-        content: answer,
+    } on FormatException {
+      throw Exception(
+        'The backend returned an invalid response. '
+        'Check the backend logs.',
       );
+    }
 
-      if (!mounted) return;
+    if (response.statusCode != 200 || body['success'] != true) {
+      final serverMessage = body['message']?.toString();
 
-      setState(() {
-        _messages.add(
-          _ChatMessage(text: answer, isUser: false),
-        );
-      });
+      throw Exception(
+        serverMessage ??
+            'AI request failed with HTTP ${response.statusCode}.',
+      );
+    }
 
-      await _refreshConversations();
-    } catch (error) {
-      const errorMessage =
-          'The AI service is unavailable. Check your backend server and connection.';
+    final answer = body['answer']?.toString().trim();
 
-      if (_conversationId != null) {
+    if (answer == null || answer.isEmpty) {
+      throw Exception('The AI service returned an empty answer.');
+    }
+
+    await _dataSource.addMessage(
+      conversationId: conversationId,
+      role: 'assistant',
+      content: answer,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _messages.add(
+        _ChatMessage(text: answer, isUser: false),
+      );
+    });
+
+    await _refreshConversations();
+
+  } catch (error, stackTrace) {
+    debugPrint('AI Assistant request failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+
+    final errorMessage = error.toString().startsWith('Exception: ')
+        ? error.toString().substring('Exception: '.length)
+        : error.toString();
+
+    // Save the error locally, but do not let a database failure
+    // hide the original network/API error.
+    if (conversationId != null) {
+      try {
         await _dataSource.addMessage(
-          conversationId: _conversationId!,
+          conversationId: conversationId,
           role: 'assistant',
-          content: errorMessage,
+          content: 'Request failed: $errorMessage',
         );
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        _messages.add(
-          const _ChatMessage(
-            text: errorMessage,
-            isUser: false,
-          ),
-        );
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _sending = false);
-        _scrollToBottom();
+      } catch (databaseError) {
+        debugPrint('Could not save AI error message: $databaseError');
       }
     }
+
+    if (!mounted) return;
+
+    setState(() {
+      _messages.add(
+        _ChatMessage(
+          text: 'Unable to get an AI response.\n$errorMessage',
+          isUser: false,
+        ),
+      );
+    });
+
+  } finally {
+    if (mounted) {
+      setState(() => _sending = false);
+      _scrollToBottom();
+    }
   }
+}
+
 
   void _usePrompt(String prompt) {
     _controller.text = prompt;

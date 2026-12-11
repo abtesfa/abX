@@ -579,7 +579,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: const Icon(Icons.colorize_outlined),
                   label: const Text('Choose custom color'),
                 ),
-                
+                const SizedBox(height: 18),
+                const Text(
+                  'Font Size',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<AppFontSize>(
+                  segments: const [
+                    ButtonSegment(
+                      value: AppFontSize.small,
+                      label: Text('Small\n(A−)', textAlign: TextAlign.center),
+                    ),
+                    ButtonSegment(
+                      value: AppFontSize.normal,
+                      label: Text('Normal\n(A)', textAlign: TextAlign.center),
+                    ),
+                    ButtonSegment(
+                      value: AppFontSize.large,
+                      label: Text('Large\n(A+)', textAlign: TextAlign.center),
+                    ),
+                  ],
+                  selected: {theme.fontSize},
+                  onSelectionChanged: (selection) {
+                    theme.setFontSize(selection.first);
+                  },
+                  showSelectedIcon: false,
+                ),
               ],
             ),
             const SizedBox(height: 14),

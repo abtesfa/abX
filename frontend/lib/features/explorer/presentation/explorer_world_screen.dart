@@ -393,8 +393,8 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                   return Stack(
                     children: [
                       const Positioned.fill(
-                        child: const DecoratedBox(
-                          decoration: const BoxDecoration(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
                             color: Colors.black,
                           ),
                         ),
@@ -459,9 +459,9 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
-                  child: const Text(
+                  child: Text(
                     'Explore • Organize • Remember',
-                    style: const TextStyle(fontSize: 11, color: const Color(0xFFB3B3B3)),
+                    style: TextStyle(fontSize: 11, color: Color(0xFFB3B3B3)),
                   ),
                 ),
                 IconButton(
@@ -787,22 +787,22 @@ class _VaultCastle extends StatelessWidget {
       child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.shield_moon_outlined,
             color: AppColors.explorerAccent,
             size: 36,
           ),
-          const Text(
+          Text(
             'abX WORLD',
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),
           ),
-          const Text(
+          Text(
             'Explorer World',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.explorerAccent,
               fontSize: 11,
               fontWeight: FontWeight.w600,
