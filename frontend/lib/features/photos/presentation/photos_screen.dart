@@ -14,7 +14,7 @@ import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
 import '../../comments/presentation/widgets/comment_count_button.dart';
-import '../../content/presentation/content_detail_screen.dart';
+import '../../viewers/presentation/content_viewer_router.dart';
 
 class PhotosScreen extends StatefulWidget {
   final String initialCategory;
@@ -177,19 +177,30 @@ class _PhotosScreenState extends State<PhotosScreen> {
   }
 
   Future<void> _openPhoto(String id) async {
-    await Navigator.push(
+    final db = await LocalDatabase.instance.database;
+    final rows = await db.query(
+      'vault_files',
+      where: "category = ? AND is_deleted = 0",
+      whereArgs: ['photo'],
+      orderBy: 'updated_at DESC',
+    );
+    final paths = rows
+        .map((row) => row['path']?.toString() ?? '')
+        .where((path) => path.isNotEmpty)
+        .toList();
+    final selected = rows.indexWhere((row) => row['id']?.toString() == id);
+    final selectedPath = selected >= 0 ? rows[selected]['path']?.toString() : null;
+    final viewerIndex = selectedPath == null ? 0 : paths.indexOf(selectedPath);
+
+    if (!mounted || paths.isEmpty) return;
+    await ContentViewerRouter.openPhoto(
       context,
-      MaterialPageRoute(
-        builder: (_) => ContentDetailScreen(
-          itemId: id,
-          itemType: 'photo',
-        ),
-      ),
+      paths: paths,
+      index: viewerIndex < 0 ? 0 : viewerIndex,
+      title: rows[selected >= 0 ? selected : 0]['name']?.toString() ?? 'Photos',
     );
 
-    if (mounted) {
-      setState(_refreshPhotos);
-    }
+    if (mounted) setState(_refreshPhotos);
   }
 
   Future<void> _toggleFavorite(

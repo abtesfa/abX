@@ -12,6 +12,7 @@ import '../../../shared/widgets/content_vault_selector.dart';
 import '../../../shared/widgets/reading_session_controls.dart';
 import '../../comments/presentation/widgets/comments_section.dart';
 import '../../notes/presentation/note_editor_screen.dart';
+import '../../viewers/presentation/content_viewer_router.dart';
 
 class ContentDetailScreen extends StatefulWidget {
   const ContentDetailScreen({
@@ -136,6 +137,25 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     if (path == null || path.isEmpty) return;
 
     await ImportExportService().shareFile(path);
+  }
+
+  bool _canOpenInViewer(Map<String, Object?> item) {
+    if (widget.itemType == 'bookmark') return (item['url'] as String? ?? '').isNotEmpty;
+    if (widget.itemType == 'note') return false;
+    final path = item['path']?.toString().toLowerCase() ?? '';
+    final mime = item['mime_type']?.toString().toLowerCase() ?? '';
+    final category = item['category']?.toString().toLowerCase() ?? '';
+    return category == 'photo' || category == 'video' ||
+        mime.startsWith('image/') || mime.startsWith('video/') ||
+        mime == 'application/pdf' || path.endsWith('.pdf');
+  }
+
+  Future<void> _openInViewer(Map<String, Object?> item) async {
+    await ContentViewerRouter.openItem(
+      context,
+      itemType: widget.itemType,
+      item: item,
+    );
   }
 
   Widget _preview(Map<String, Object?> item) {
@@ -305,6 +325,29 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                       padding: const EdgeInsets.all(16),
                       children: [
                         _preview(item),
+                        if (_canOpenInViewer(item)) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () => _openInViewer(item),
+                              icon: Icon(widget.itemType == 'bookmark'
+                                  ? Icons.language_rounded
+                                  : (item['category'] == 'video'
+                                      ? Icons.play_circle_outline
+                                      : item['category'] == 'photo'
+                                          ? Icons.open_in_full
+                                          : Icons.picture_as_pdf_outlined)),
+                              label: Text(widget.itemType == 'bookmark'
+                                  ? 'Open website'
+                                  : (item['category'] == 'video'
+                                      ? 'Play video'
+                                      : item['category'] == 'photo'
+                                          ? 'View photo'
+                                          : 'Read PDF')),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 18),
                         ContentVaultSelector(
                           itemId: widget.itemId,

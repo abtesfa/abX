@@ -11,6 +11,7 @@ import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
 import '../../content/presentation/content_detail_screen.dart';
+import '../../viewers/presentation/content_viewer_router.dart';
 
 class BookmarksScreen extends StatefulWidget {
   final String initialCategory;
@@ -400,16 +401,29 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> _openBookmark(String id) async {
+    final db = await LocalDatabase.instance.database;
+    final rows = await db.query(
+      'bookmarks',
+      where: 'id = ? AND is_deleted = 0',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty || !mounted) return;
+    await ContentViewerRouter.openLink(
+      context,
+      url: rows.first['url']?.toString() ?? '',
+      title: rows.first['title']?.toString() ?? 'Saved link',
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openBookmarkDetails(String id) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ContentDetailScreen(
-          itemId: id,
-          itemType: 'bookmark',
-        ),
+        builder: (_) => ContentDetailScreen(itemId: id, itemType: 'bookmark'),
       ),
     );
-
     if (mounted) setState(() {});
   }
 
@@ -564,6 +578,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       case 'comments':
                         await _openComments(id, title);
                         break;
+                      case 'details':
+                        await _openBookmarkDetails(id);
+                        break;
                       case 'delete':
                         await _delete(id);
                         break;
@@ -583,6 +600,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     const PopupMenuItem(
                       value: 'share',
                       child: Text('Share link'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'details',
+                      child: Text('Details'),
                     ),
                     const PopupMenuItem(
                       value: 'comments',

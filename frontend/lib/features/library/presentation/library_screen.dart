@@ -9,6 +9,7 @@ import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
 import '../../content/presentation/content_detail_screen.dart';
+import '../../viewers/presentation/content_viewer_router.dart';
 
 class LibraryScreen extends StatefulWidget {
   final String initialCategory;
@@ -474,16 +475,46 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _openFile(String id) async {
+    final db = await LocalDatabase.instance.database;
+    final rows = await db.query(
+      'vault_files',
+      where: 'id = ? AND is_deleted = 0',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty || !mounted) return;
+
+    final file = rows.first;
+    final path = file['path']?.toString() ?? '';
+    final mime = file['mime_type']?.toString().toLowerCase() ?? '';
+    if (path.toLowerCase().endsWith('.pdf') || mime == 'application/pdf') {
+      await ContentViewerRouter.openPdf(
+        context,
+        path: path,
+        title: file['name']?.toString() ?? 'PDF document',
+      );
+    } else {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ContentDetailScreen(
+            itemId: id,
+            itemType: 'document',
+          ),
+        ),
+      );
+    }
+
+    if (mounted) setState(_refresh);
+  }
+
+  Future<void> _openDetails(String id) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ContentDetailScreen(
-          itemId: id,
-          itemType: 'document',
-        ),
+        builder: (_) => ContentDetailScreen(itemId: id, itemType: 'document'),
       ),
     );
-
     if (mounted) setState(_refresh);
   }
 
@@ -652,6 +683,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         await _toggleFavorite(file);
                       } else if (value == 'comments') {
                         await _openComments(id);
+                      } else if (value == 'details') {
+                        await _openDetails(id);
                       } else if (value == 'delete') {
                         await _delete(id);
                       }
@@ -666,6 +699,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         child: Text(
                           isFavorite ? 'Remove favorite' : 'Add favorite',
                         ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'details',
+                        child: Text('Details'),
                       ),
                       const PopupMenuItem(
                         value: 'comments',

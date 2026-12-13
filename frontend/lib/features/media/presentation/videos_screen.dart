@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:video_player/video_player.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
@@ -13,6 +12,7 @@ import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/abx_app_bar.dart';
 import '../../../shared/widgets/import_category_picker.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../viewers/presentation/content_viewer_router.dart';
 
 class VideosScreen extends StatefulWidget {
   const VideosScreen({
@@ -238,13 +238,10 @@ class _VideosScreenState extends State<VideosScreen> {
 
     if (result.isEmpty || !mounted) return;
 
-    await Navigator.push(
+    await ContentViewerRouter.openVideo(
       context,
-      MaterialPageRoute(
-        builder: (_) => VideoPlayerScreen(
-          path: '${result.first['path']}',
-        ),
-      ),
+      path: '${result.first['path']}',
+      title: '${result.first['name'] ?? 'Video'}',
     );
   }
 
@@ -976,106 +973,6 @@ class _VideoCommentsSheetState extends State<VideoCommentsSheet> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// VIDEO PLAYER
-// -----------------------------------------------------------------------------
-
-class VideoPlayerScreen extends StatefulWidget {
-  const VideoPlayerScreen({
-    super.key,
-    required this.path,
-  });
-
-  final String path;
-
-  @override
-  State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
-}
-
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
-  late final VideoPlayerController controller;
-  bool initialized = false;
-  String? error;
-
-  @override
-  void initState() {
-    super.initState();
-
-    controller = VideoPlayerController.file(File(widget.path));
-
-    controller.initialize().then((_) {
-      if (!mounted) return;
-
-      setState(() {
-        initialized = true;
-      });
-    }).catchError((e) {
-      if (!mounted) return;
-
-      setState(() {
-        error = '$e';
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Video player',
-          style: TextStyle(fontSize: 15),
-        ),
-      ),
-      body: Center(
-        child: error != null
-            ? Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  'Could not play this video:\n$error',
-                  textAlign: TextAlign.center,
-                ),
-              )
-            : !initialized
-                ? const CircularProgressIndicator()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AspectRatio(
-                        aspectRatio: controller.value.aspectRatio,
-                        child: VideoPlayer(controller),
-                      ),
-                      const SizedBox(height: 12),
-                      IconButton(
-                        onPressed: () {
-                          setState(() {
-                            if (controller.value.isPlaying) {
-                              controller.pause();
-                            } else {
-                              controller.play();
-                            }
-                          });
-                        },
-                        icon: Icon(
-                          controller.value.isPlaying
-                              ? Icons.pause_circle
-                              : Icons.play_circle,
-                          size: 48,
-                        ),
-                      ),
-                    ],
-                  ),
       ),
     );
   }
