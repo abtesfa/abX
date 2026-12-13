@@ -34,47 +34,28 @@ class _SplashScreenState extends State<SplashScreen>
     _scaleAnimation = Tween<double>(
       begin: 0.4,
       end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.elasticOut,
-      ),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
 
     // Logo fade animation
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(
-        0.0,
-        0.65,
-        curve: Curves.easeIn,
-      ),
+      curve: const Interval(0.0, 0.65, curve: Curves.easeIn),
     );
 
     // Text fade animation
     _textFadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(
-        0.2,
-        0.85,
-        curve: Curves.easeIn,
-      ),
+      curve: const Interval(0.2, 0.85, curve: Curves.easeIn),
     );
 
     _controller.forward();
 
     // Navigate after 3 seconds
-    _navigationTimer = Timer(
-      const Duration(seconds: 5),
-      () {
-        if (!mounted) return;
+    _navigationTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
 
-        Navigator.pushReplacementNamed(
-          context,
-          AppRouter.onboarding,
-        );
-      },
-    );
+      Navigator.pushReplacementNamed(context, AppRouter.onboarding);
+    });
   }
 
   @override
