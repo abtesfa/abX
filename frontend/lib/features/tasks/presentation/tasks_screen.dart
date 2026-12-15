@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/abx_app_bar.dart';
-import '../../../shared/widgets/abx_mock_preview.dart';
 import '../../../shared/widgets/reading_session_controls.dart';
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../content/presentation/content_detail_screen.dart';
@@ -1019,40 +1018,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
                 // EMPTY DATABASE: SHOW SAMPLE PREVIEW
                 if (allTasks.isEmpty && _selectedCategory == 'All')
-                  AbxMockPreview(
-                    title: 'Today’s tasks',
-                    subtitle: 'Sample tasks to preview your planner',
-                    items: [
-                      AbxMockItem(
-                        'Finish AI integration',
-                        'Today • 9:00 PM • High priority',
-                        Icons.flag_rounded,
-                        color: const Color(0xFFE45C55),
-                        tag: 'In progress',
-                      ),
-                      AbxMockItem(
-                        'Update documentation',
-                        'Today • 7:00 PM • Medium priority',
-                        Icons.description_rounded,
-                        color: const Color(0xFFF47750),
-                        tag: 'Upcoming',
-                      ),
-                      AbxMockItem(
-                        'Plan next release',
-                        'Tomorrow • Low priority',
-                        Icons.event_note_rounded,
-                        color: const Color(0xFF08B6A5),
-                        tag: 'Planned',
-                      ),
-                      AbxMockItem(
-                        'Design review',
-                        'Friday • 10:00 AM',
-                        Icons.design_services_rounded,
-                        color: const Color(0xFF8952B9),
-                        tag: 'Upcoming',
-                      ),
-                    ],
-                  )
+                  const _TaskSamplePreview()
 
                 // NO TASKS IN SELECTED CATEGORY
                 else if (tasks.isEmpty)
@@ -1422,23 +1388,14 @@ class _TaskCardState extends State<_TaskCard> {
 
     return MouseRegion(
       onEnter: (_) {
-        setState(() {
-          _hovered = true;
-        });
+        if (mounted) setState(() => _hovered = true);
       },
       onExit: (_) {
-        setState(() {
-          _hovered = false;
-        });
+        if (mounted) setState(() => _hovered = false);
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
-        transform: Matrix4.translationValues(
-          0,
-          _hovered ? -3 : 0,
-          0,
-        ),
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(18),
@@ -1601,4 +1558,95 @@ class _TaskDraft {
   final int leadMinutes;
   final String priority;
   final int estimatedMinutes;
+}
+
+// =============================================================
+// SAMPLE PREVIEW (shown when there are no tasks yet)
+// =============================================================
+
+class _TaskSamplePreview extends StatelessWidget {
+  const _TaskSamplePreview();
+
+  static const _items = <(String, String, IconData, Color)>[
+    (
+      'Finish AI integration',
+      'Today • 9:00 PM • High priority',
+      Icons.flag_rounded,
+      Color(0xFFE45C55),
+    ),
+    (
+      'Update documentation',
+      'Today • 7:00 PM • Medium priority',
+      Icons.description_rounded,
+      Color(0xFFF47750),
+    ),
+    (
+      'Plan next release',
+      'Tomorrow • Low priority',
+      Icons.event_note_rounded,
+      Color(0xFF08B6A5),
+    ),
+    (
+      'Design review',
+      'Friday • 10:00 AM',
+      Icons.design_services_rounded,
+      Color(0xFF8952B9),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sample tasks to preview your planner',
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.secondary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final item in _items)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(item.$3, color: item.$4),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.$1,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.$2,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

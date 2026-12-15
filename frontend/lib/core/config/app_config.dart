@@ -6,6 +6,6 @@ class AppConfig {
       return override;
     }
 
-    return 'https://abx-backend.onrender.com/api';
+    return 'abx-production-e13c079b.up.railway.app';
   }
 }
