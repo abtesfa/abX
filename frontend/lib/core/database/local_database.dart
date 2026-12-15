@@ -22,7 +22,7 @@ class LocalDatabase {
 
     _database = await openDatabase(
       databasePath,
-      version: 14, // NEW: Database version 14
+      version: 15, // AI history ownership and account isolation
       onCreate: (db, version) async {
         await _create(db);
         await _upgradeToV4(db);
@@ -33,6 +33,7 @@ class LocalDatabase {
         await _upgradeToV12(db);
         await _upgradeToV13(db);
         await _upgradeToV14(db);
+        await _upgradeToV15(db);
         await _seedDemoDataIfEmpty(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -93,6 +94,10 @@ class LocalDatabase {
         // NEW: Add missing description column to existing notes tables.
         if (oldVersion < 14) {
           await _upgradeToV14(db);
+        }
+
+        if (oldVersion < 15) {
+          await _upgradeToV15(db);
         }
 
         if (oldVersion < 7) {
@@ -571,6 +576,24 @@ class LocalDatabase {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation
       ON ai_messages(conversation_id, created_at)
+    ''');
+  }
+
+  // ============================================================
+  // VERSION 15 MIGRATION: AI CONVERSATION ACCOUNT OWNERSHIP
+  // ============================================================
+
+  Future<void> _upgradeToV15(Database db) async {
+    await _addColumnIfMissing(
+      db,
+      'ai_conversations',
+      'user_id',
+      'TEXT NULL',
+    );
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated
+      ON ai_conversations(user_id, updated_at)
     ''');
   }
 

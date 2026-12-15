@@ -6,13 +6,13 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../config/app_config.dart';
 import '../database/local_database.dart';
 import '../notifications/notification_service.dart';
+import '../../features/profile/data/profile_service.dart';
 
 class SyncReport {
   const SyncReport({required this.uploaded, required this.downloaded});
@@ -22,7 +22,6 @@ class SyncReport {
 }
 
 class SyncService {
-  static const _tokenKey = 'abx_access_token';
   final Uuid _uuid = const Uuid();
   static bool _syncing = false;
 
@@ -90,10 +89,11 @@ class SyncService {
             'The server is unavailable. Changes remain saved locally.');
       }
 
-      final preferences = await SharedPreferences.getInstance();
-      final token = preferences.getString(_tokenKey);
+      final token = await ProfileService.token();
       if (token == null || token.isEmpty) {
-        throw Exception('Sign in before syncing your vault.');
+        throw Exception(
+          'Your session is not ready. Reconnect to the internet or sign in again before syncing.',
+        );
       }
 
       var uploaded = 0;

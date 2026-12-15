@@ -690,11 +690,10 @@ class _TasksScreenState extends State<TasksScreen> {
 
           notificationScheduled = true;
         } catch (error) {
+          // Keep the reminder enabled in SQLite. Sync will retry scheduling
+          // when the app next reaches the server or the user retries sync.
           debugPrint('Notification scheduling failed: $error');
-          await _dataSource.disableReminder(notificationId);
         }
-      } else if (shouldCreateReminder) {
-        await _dataSource.disableReminder(notificationId);
       }
 
       if (!mounted) return;
@@ -705,7 +704,9 @@ class _TasksScreenState extends State<TasksScreen> {
           ? 'Task saved. Its reminder time has already passed.'
           : notificationScheduled
               ? 'Task saved and reminder scheduled.'
-              : 'Task saved. External notifications are not available on this device.';
+              : Platform.isAndroid
+                  ? 'Task saved. The reminder is stored and will be retried when available.'
+                  : 'Task saved. Scheduled notifications are currently supported on Android only.';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),

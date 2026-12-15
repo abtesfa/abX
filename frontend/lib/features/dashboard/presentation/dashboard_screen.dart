@@ -677,7 +677,7 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final total = values.fold<int>(0, (a, b) => a + b);
     final rect = Offset.zero & size;
-    final center = rect.center;
+   
     const stroke = 18.0;
     final circle = rect.deflate(stroke / 2);
 

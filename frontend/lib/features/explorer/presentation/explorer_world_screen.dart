@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,85 +22,371 @@ const double _castleW = 130;
 const double _castleH = 115;
 const double _minZoom = 0.3;
 const double _maxZoom = 2.6;
+
+// ---- Icon color ----
+const Color _islandIconColor = Color(0xFFFF7417);
 // -------------------------------------
 
 class _Island {
   const _Island(
     this.id,
     this.title,
-    this.emoji,
+    this.icon,
     this.description,
     this.children,
   );
 
   final String id;
   final String title;
-  final String emoji;
+  final IconData icon;
   final String description;
   final List<_Island> children;
 }
 
 const _world = <_Island>[
-  _Island('dashboard', 'Dashboard', '📊', 'Your personal overview', []),
-  _Island('notes', 'Notes', '📝', 'Your thoughts and ideas', [
-    _Island('all_notes', 'All Notes', '📒', 'Browse every note', []),
-    _Island('personal', 'Personal', '🌿', 'Personal notes', []),
-    _Island('work', 'Work', '💼', 'Work-related notes', []),
-    _Island('study', 'Study', '🎓', 'Learning and research', []),
-  ]),
-  _Island('videos', 'Videos', '🎬', 'Your video library', [
-    _Island('all_videos', 'All Videos', '🎞️', 'Browse your videos', []),
-    _Island('personal_videos', 'Personal', '🌿', 'Personal videos', []),
-    _Island('work_videos', 'Work', '💼', 'Work-related videos', []),
-    _Island('study_videos', 'Study', '🎓', 'Learning and research videos', []),
-    _Island('video_favorites', 'Favorites', '⭐', 'Favorite videos', []),
-  ]),
-  _Island('links', 'Links', '🔗', 'Your saved websites', [
-    _Island('all_bookmarks', 'All Links', '🌐', 'Browse all saved links', []),
-    _Island('tech_links', 'Tech', '💻', 'Technology and development', []),
-    _Island('education_links', 'Education', '🎓', 'Learning and courses', []),
-    _Island('tools_links', 'Tools', '🧰', 'Useful online tools', []),
-    _Island(
-        'social_links', 'Social Media', '👥', 'Social networking websites', []),
-    _Island('entertainment_links', 'Entertainment', '🎬',
-        'Music and video websites', []),
-    _Island('news_links', 'News', '📰', 'News and information', []),
-    _Island(
-        'shopping_links', 'Shopping', '🛍️', 'Online shopping websites', []),
-    _Island(
-        'finance_links', 'Finance', '💰', 'Banking and financial websites', []),
-    _Island('link_favorites', 'Favorites', '⭐', 'Favorite saved links', []),
-  ]),
-  _Island('tasks', 'To-Do', '☑️', 'Tasks and reminders', [
-    _Island('today', 'Today', '📅', 'Tasks due today', []),
-    _Island('upcoming', 'Upcoming', '⏰', 'Upcoming pending tasks', []),
-    _Island('completed', 'Completed', '✅', 'Completed tasks', []),
-  ]),
-  _Island('documents', 'Documents', '📄', 'Your stored documents', [
-    _Island('all_files', 'All Files', '📁', 'Browse all documents', []),
-    _Island('personal_files', 'Personal', '👤', 'Personal documents', []),
-    _Island('work_files', 'Work', '💼', 'Work documents', []),
-    _Island('study_files', 'Study', '📚', 'Study documents', []),
-    _Island('pdf', 'PDFs', '📕', 'PDF documents', []),
-    _Island('word', 'Word Docs', '📝', 'Word documents', []),
-    _Island('excel', 'Spreadsheets', '📊', 'Excel spreadsheets', []),
-    _Island('file_favorites', 'Favorites', '⭐', 'Favorite documents', []),
-  ]),
-  _Island('photos', 'Photos', '🖼️', 'Your photo memories', [
-    _Island('all_photos', 'All Photos', '📷', 'Browse all photos', []),
-    _Island('personal_photos', 'Personal', '👤', 'Personal photos', []),
-    _Island('work_photos', 'Work', '💼', 'Work photos', []),
-    _Island('study_photos', 'Study', '📚', 'Study photos', []),
-    _Island('photo_favorites', 'Favorites', '⭐', 'Favorite photos', []),
-    _Island('albums', 'Albums', '🌄', 'Organized photo albums', []),
-  ]),
-  _Island('ai', 'AI Assistant', '✨', 'Your intelligent assistant', [
-    _Island(
-        'conversations', 'Conversations', '💬', 'Your AI conversations', []),
-    _Island('study_help', 'Study Help', '🎓', 'Get help with learning', []),
-    _Island(
-        'project_ideas', 'Project Ideas', '💡', 'Explore project ideas', []),
-  ]),
+  _Island(
+    'dashboard',
+    'Dashboard',
+    Icons.dashboard_outlined,
+    'Your personal overview',
+    [],
+  ),
+
+  _Island(
+    'notes',
+    'Notes',
+    Icons.note_alt_outlined,
+    'Your thoughts and ideas',
+    [
+      _Island(
+        'all_notes',
+        'All Notes',
+        Icons.library_books_outlined,
+        'Browse every note',
+        [],
+      ),
+      _Island(
+        'personal',
+        'Personal',
+        Icons.person_outline,
+        'Personal notes',
+        [],
+      ),
+      _Island(
+        'work',
+        'Work',
+        Icons.work_outline,
+        'Work-related notes',
+        [],
+      ),
+      _Island(
+        'study',
+        'Study',
+        Icons.school_outlined,
+        'Learning and research',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'videos',
+    'Videos',
+    Icons.video_library_outlined,
+    'Your video library',
+    [
+      _Island(
+        'all_videos',
+        'All Videos',
+        Icons.video_collection,
+        'Browse your videos',
+        [],
+      ),
+      _Island(
+        'personal_videos',
+        'Personal',
+        Icons.person_outline,
+        'Personal videos',
+        [],
+      ),
+      _Island(
+        'work_videos',
+        'Work',
+        Icons.work_outline,
+        'Work-related videos',
+        [],
+      ),
+      _Island(
+        'study_videos',
+        'Study',
+        Icons.school_outlined,
+        'Learning and research videos',
+        [],
+      ),
+      _Island(
+        'video_favorites',
+        'Favorites',
+        Icons.star_outline,
+        'Favorite videos',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'links',
+    'Links',
+    Icons.link,
+    'Your saved websites',
+    [
+      _Island(
+        'all_bookmarks',
+        'All Links',
+        Icons.language,
+        'Browse all saved links',
+        [],
+      ),
+      _Island(
+        'tech_links',
+        'Tech',
+        Icons.computer_outlined,
+        'Technology and development',
+        [],
+      ),
+      _Island(
+        'education_links',
+        'Education',
+        Icons.school_outlined,
+        'Learning and courses',
+        [],
+      ),
+      _Island(
+        'tools_links',
+        'Tools',
+        Icons.build_outlined,
+        'Useful online tools',
+        [],
+      ),
+      _Island(
+        'social_links',
+        'Social Media',
+        Icons.people_outline,
+        'Social networking websites',
+        [],
+      ),
+      _Island(
+        'entertainment_links',
+        'Entertainment',
+        Icons.movie_outlined,
+        'Music and video websites',
+        [],
+      ),
+      _Island(
+        'news_links',
+        'News',
+        Icons.newspaper_outlined,
+        'News and information',
+        [],
+      ),
+      _Island(
+        'shopping_links',
+        'Shopping',
+        Icons.shopping_bag_outlined,
+        'Online shopping websites',
+        [],
+      ),
+      _Island(
+        'finance_links',
+        'Finance',
+        Icons.account_balance_wallet_outlined,
+        'Banking and financial websites',
+        [],
+      ),
+      _Island(
+        'link_favorites',
+        'Favorites',
+        Icons.star_outline,
+        'Favorite saved links',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'tasks',
+    'To-Do',
+    Icons.task_alt,
+    'Tasks and reminders',
+    [
+      _Island(
+        'today',
+        'Today',
+        Icons.calendar_today_outlined,
+        'Tasks due today',
+        [],
+      ),
+      _Island(
+        'upcoming',
+        'Upcoming',
+        Icons.schedule,
+        'Upcoming pending tasks',
+        [],
+      ),
+      _Island(
+        'completed',
+        'Completed',
+        Icons.check_circle_outline,
+        'Completed tasks',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'documents',
+    'Documents',
+    Icons.folder_open_outlined,
+    'Your stored documents',
+    [
+      _Island(
+        'all_files',
+        'All Files',
+        Icons.folder_outlined,
+        'Browse all documents',
+        [],
+      ),
+      _Island(
+        'personal_files',
+        'Personal',
+        Icons.person_outline,
+        'Personal documents',
+        [],
+      ),
+      _Island(
+        'work_files',
+        'Work',
+        Icons.work_outline,
+        'Work documents',
+        [],
+      ),
+      _Island(
+        'study_files',
+        'Study',
+        Icons.school_outlined,
+        'Study documents',
+        [],
+      ),
+      _Island(
+        'pdf',
+        'PDFs',
+        Icons.picture_as_pdf,
+        'PDF documents',
+        [],
+      ),
+      _Island(
+        'word',
+        'Word Docs',
+        Icons.description_outlined,
+        'Word documents',
+        [],
+      ),
+      _Island(
+        'excel',
+        'Spreadsheets',
+        Icons.table_chart_outlined,
+        'Excel spreadsheets',
+        [],
+      ),
+      _Island(
+        'file_favorites',
+        'Favorites',
+        Icons.star_outline,
+        'Favorite documents',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'photos',
+    'Photos',
+    Icons.photo_library_outlined,
+    'Your photo memories',
+    [
+      _Island(
+        'all_photos',
+        'All Photos',
+        Icons.photo,
+        'Browse all photos',
+        [],
+      ),
+      _Island(
+        'personal_photos',
+        'Personal',
+        Icons.person_outline,
+        'Personal photos',
+        [],
+      ),
+      _Island(
+        'work_photos',
+        'Work',
+        Icons.work_outline,
+        'Work photos',
+        [],
+      ),
+      _Island(
+        'study_photos',
+        'Study',
+        Icons.school_outlined,
+        'Study photos',
+        [],
+      ),
+      _Island(
+        'photo_favorites',
+        'Favorites',
+        Icons.star_outline,
+        'Favorite photos',
+        [],
+      ),
+      _Island(
+        'albums',
+        'Albums',
+        Icons.photo_album_outlined,
+        'Organized photo albums',
+        [],
+      ),
+    ],
+  ),
+
+  _Island(
+    'ai',
+    'AI Assistant',
+    Icons.auto_awesome,
+    'Your intelligent assistant',
+    [
+      _Island(
+        'conversations',
+        'Conversations',
+        Icons.chat_bubble_outline,
+        'Your AI conversations',
+        [],
+      ),
+      _Island(
+        'study_help',
+        'Study Help',
+        Icons.school_outlined,
+        'Get help with learning',
+        [],
+      ),
+      _Island(
+        'project_ideas',
+        'Project Ideas',
+        Icons.lightbulb_outline,
+        'Explore project ideas',
+        [],
+      ),
+    ],
+  ),
 ];
 
 Color _accentForIsland(_Island island) {
@@ -116,18 +403,22 @@ Color _accentForIsland(_Island island) {
 
   Color? findInBranch(_Island node, Color accent) {
     if (identical(node, island)) return accent;
+
     for (final child in node.children) {
       final found = findInBranch(child, accent);
       if (found != null) return found;
     }
+
     return null;
   }
 
   for (final root in _world) {
     final accent = accents[root.id]!;
     final found = findInBranch(root, accent);
+
     if (found != null) return found;
   }
+
   return AppColors.explorerAccent;
 }
 
@@ -135,20 +426,24 @@ class ExplorerWorldScreen extends StatefulWidget {
   const ExplorerWorldScreen({super.key});
 
   @override
-  State<ExplorerWorldScreen> createState() => _ExplorerWorldScreenState();
+  State<ExplorerWorldScreen> createState() =>
+      _ExplorerWorldScreenState();
 }
 
 class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
   _Island? selected;
 
   final List<_Island> history = [];
-  final TransformationController transform = TransformationController();
+  final TransformationController transform =
+      TransformationController();
+
   Size _viewport = Size.zero;
 
   /// Positions set by dragging, keyed by island id.
   final Map<String, Offset> _custom = {};
 
-  List<_Island> get visible => selected == null ? _world : selected!.children;
+  List<_Island> get visible =>
+      selected == null ? _world : selected!.children;
 
   void open(_Island island) {
     if (island.children.isNotEmpty) {
@@ -156,6 +451,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
         history.add(island);
         selected = island;
       });
+
       resetMap();
       return;
     }
@@ -170,6 +466,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
       case 'dashboard':
         page = const DashboardScreen();
         break;
+
       case 'notes':
       case 'all_notes':
       case 'personal':
@@ -184,6 +481,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'documents':
       case 'all_files':
       case 'personal_files':
@@ -206,6 +504,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'all_photos':
       case 'personal_photos':
       case 'work_photos':
@@ -222,6 +521,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'videos':
       case 'all_videos':
       case 'personal_videos':
@@ -238,6 +538,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'links':
       case 'all_bookmarks':
       case 'tech_links':
@@ -264,6 +565,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'tasks':
       case 'today':
       case 'upcoming':
@@ -277,6 +579,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
+
       case 'ai':
       case 'conversations':
       case 'study_help':
@@ -290,6 +593,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
         );
         break;
     }
+
     if (page == null) return;
 
     Navigator.of(context).push(
@@ -315,40 +619,47 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
       return;
     }
 
-    final fit = (_viewport.width / _canvasW) < (_viewport.height / _canvasH)
-        ? _viewport.width / _canvasW
-        : _viewport.height / _canvasH;
+    final fit =
+        (_viewport.width / _canvasW) <
+                (_viewport.height / _canvasH)
+            ? _viewport.width / _canvasW
+            : _viewport.height / _canvasH;
+
     final s = fit.clamp(_minZoom, 1.0).toDouble();
 
     final dx = (_viewport.width - _canvasW * s) / 2;
     final dy = (_viewport.height - _canvasH * s) / 2;
 
     transform.value = Matrix4.identity()
-      ..translate(dx, dy)
-      ..scale(s, s, 1.0);
+      ..translateByDouble(dx, dy, 0.0, 1.0)
+      ..scaleByDouble(s, s, 1.0, 1.0);
   }
 
   /// Zooms around the center of the screen.
   void scaleMap(double amount) {
     final current = transform.value;
     final currentScale = current.getMaxScaleOnAxis();
+
     final nextScale =
         (currentScale * amount).clamp(_minZoom, _maxZoom).toDouble();
+
     final factor = nextScale / currentScale;
 
     final fx = _viewport.width / 2;
     final fy = _viewport.height / 2;
 
     transform.value = Matrix4.identity()
-      ..translate(fx, fy)
-      ..scale(factor, factor, 1.0)
-      ..translate(-fx, -fy)
+      ..translateByDouble(fx, fy, 0.0, 1.0)
+      ..scaleByDouble(factor, factor, 1.0, 1.0)
+      ..translateByDouble(-fx, -fy, 0.0, 1.0)
       ..multiply(current);
   }
 
-  /// Moves one island while dragging. [delta] is in screen pixels.
+  /// Moves one island while dragging.
+  /// [delta] is in screen pixels.
   void _dragIsland(String id, Offset current, Offset delta) {
     final zoom = transform.value.getMaxScaleOnAxis();
+
     final next = _custom[id] ?? current;
     final moved = next + delta / zoom;
 
@@ -371,6 +682,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
   @override
   Widget build(BuildContext context) {
     final isWorld = selected == null;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -381,10 +693,14 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final size =
-                      Size(constraints.maxWidth, constraints.maxHeight);
+                  final size = Size(
+                    constraints.maxWidth,
+                    constraints.maxHeight,
+                  );
+
                   if (_viewport != size) {
                     _viewport = size;
+
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted) resetMap();
                     });
@@ -399,6 +715,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                           ),
                         ),
                       ),
+
                       Positioned.fill(
                         child: InteractiveViewer(
                           transformationController: transform,
@@ -406,7 +723,8 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                           maxScale: _maxZoom,
                           panEnabled: true,
                           constrained: false,
-                          boundaryMargin: const EdgeInsets.symmetric(
+                          boundaryMargin:
+                              const EdgeInsets.symmetric(
                             horizontal: _canvasW,
                             vertical: _canvasH,
                           ),
@@ -417,6 +735,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                           ),
                         ),
                       ),
+
                       Positioned(
                         right: 12,
                         top: 16,
@@ -457,19 +776,28 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 10),
+
                 const Expanded(
                   child: Text(
                     'Explore • Organize • Remember',
-                    style: TextStyle(fontSize: 11, color: Color(0xFFB3B3B3)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFFB3B3B3),
+                    ),
                   ),
                 ),
+
                 IconButton(
                   tooltip: 'Settings',
-                  onPressed: () => Navigator.of(context).pushNamed('/settings'),
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed('/settings'),
                   icon: const Icon(Icons.settings_outlined),
                 ),
+
                 const SizedBox(width: 4),
+
                 const ProfileMenu(),
               ],
             ),
@@ -482,7 +810,10 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
   Widget _breadcrumb() {
     return Container(
       color: Colors.black,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 6,
+      ),
       child: Row(
         children: [
           TextButton.icon(
@@ -490,13 +821,17 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             icon: const Icon(Icons.arrow_back),
             label: const Text('Back'),
           ),
+
           const SizedBox(width: 8),
+
           const Text(
             'World',
             style: TextStyle(color: Color(0xFFB3B3B3)),
           ),
+
           for (final item in history) ...[
             const Icon(Icons.chevron_right, size: 17),
+
             Flexible(
               child: Text(
                 item.title,
@@ -535,7 +870,7 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             ),
           );
 
-    // dragged position if there is one, otherwise the default
+    // Dragged position if there is one, otherwise the default.
     final positions = <Offset>[
       for (var i = 0; i < nodes.length; i++)
         _custom[nodes[i].id] ?? defaults[i],
@@ -548,12 +883,14 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             painter: _PathPainter(positions),
           ),
         ),
+
         if (isWorld)
           const Positioned(
             left: _canvasW / 2 - _castleW / 2,
             top: _canvasH / 2 - _castleH / 2,
             child: _VaultCastle(),
           ),
+
         for (var i = 0; i < nodes.length; i++)
           Positioned(
             key: ValueKey(nodes[i].id),
@@ -563,7 +900,11 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
               island: nodes[i],
               accent: _accentForIsland(nodes[i]),
               onTap: () => open(nodes[i]),
-              onDrag: (delta) => _dragIsland(nodes[i].id, positions[i], delta),
+              onDrag: (delta) => _dragIsland(
+                nodes[i].id,
+                positions[i],
+                delta,
+              ),
             ),
           ),
       ],
@@ -575,9 +916,20 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
       children: [
         _control(Icons.add, () => scaleMap(1.2), 'Zoom in'),
         _control(Icons.remove, () => scaleMap(0.82), 'Zoom out'),
+
         const SizedBox(height: 8),
-        _control(Icons.center_focus_strong, resetMap, 'Reset map'),
-        _control(Icons.restart_alt, _resetLayout, 'Reset island positions'),
+
+        _control(
+          Icons.center_focus_strong,
+          resetMap,
+          'Reset map',
+        ),
+
+        _control(
+          Icons.restart_alt,
+          _resetLayout,
+          'Reset island positions',
+        ),
       ],
     );
   }
@@ -601,12 +953,20 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
             minWidth: 52,
             minHeight: 52,
           ),
-          icon: Icon(icon, color: AppColors.explorerAccent, size: 25),
+          icon: Icon(
+            icon,
+            color: AppColors.explorerAccent,
+            size: 25,
+          ),
         ),
       ),
     );
   }
-} // end of _ExplorerWorldScreenState
+}
+
+// ------------------------------------------------------------
+// ISLAND BUTTON
+// ------------------------------------------------------------
 
 class _IslandButton extends StatefulWidget {
   const _IslandButton({
@@ -633,10 +993,13 @@ class _IslandButtonState extends State<_IslandButton> {
   @override
   Widget build(BuildContext context) {
     final active = hovered || focused || pressed;
+
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final animationDuration =
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
+
+    final animationDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     return Semantics(
       button: true,
@@ -670,7 +1033,8 @@ class _IslandButtonState extends State<_IslandButton> {
             onTapCancel: () => setState(() => pressed = false),
             onTapUp: (_) => setState(() => pressed = false),
             onPanStart: (_) => setState(() => pressed = true),
-            onPanUpdate: (details) => widget.onDrag(details.delta),
+            onPanUpdate: (details) =>
+                widget.onDrag(details.delta),
             onPanEnd: (_) => setState(() => pressed = false),
             onPanCancel: () => setState(() => pressed = false),
             child: AnimatedScale(
@@ -721,13 +1085,13 @@ class _IslandButtonState extends State<_IslandButton> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            widget.island.emoji,
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                            ),
+                          // All island icons use the same orange.
+                          Icon(
+                            widget.island.icon,
+                            color: _islandIconColor,
+                            size: 29,
                           ),
+
                           Text(
                             widget.island.title,
                             textAlign: TextAlign.center,
@@ -739,7 +1103,9 @@ class _IslandButtonState extends State<_IslandButton> {
                               color: AppColors.explorerAccent,
                             ),
                           ),
+
                           const SizedBox(height: 3),
+
                           Text(
                             widget.island.description,
                             textAlign: TextAlign.center,
@@ -764,6 +1130,10 @@ class _IslandButtonState extends State<_IslandButton> {
   }
 }
 
+// ------------------------------------------------------------
+// VAULT CASTLE
+// ------------------------------------------------------------
+
 class _VaultCastle extends StatelessWidget {
   const _VaultCastle();
 
@@ -775,7 +1145,10 @@ class _VaultCastle extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF06171A),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.explorerAccent, width: 2.5),
+        border: Border.all(
+          color: AppColors.explorerAccent,
+          width: 2.5,
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.explorerAccent.withValues(alpha: 0.42),
@@ -814,6 +1187,10 @@ class _VaultCastle extends StatelessWidget {
   }
 }
 
+// ------------------------------------------------------------
+// PATH PAINTER
+// ------------------------------------------------------------
+
 class _PathPainter extends CustomPainter {
   const _PathPainter(this.points);
 
@@ -834,11 +1211,17 @@ class _PathPainter extends CustomPainter {
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
-    const center = Offset(_canvasW / 2, _canvasH / 2);
+    const center = Offset(
+      _canvasW / 2,
+      _canvasH / 2,
+    );
 
     for (final point in points) {
-      // end of the line = center of the island
-      final end = Offset(point.dx + _islandW / 2, point.dy + _islandH / 2);
+      // End of the line = center of the island.
+      final end = Offset(
+        point.dx + _islandW / 2,
+        point.dy + _islandH / 2,
+      );
 
       final path = Path()
         ..moveTo(center.dx, center.dy)

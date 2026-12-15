@@ -224,9 +224,9 @@ class _UtilityScreenState extends State<UtilityScreen> {
         ClipboardData(text: entry.subtitle),
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Bookmark link copied.')),
       );
       return;

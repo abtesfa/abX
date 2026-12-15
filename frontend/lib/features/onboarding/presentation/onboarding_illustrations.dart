@@ -12,10 +12,10 @@ class _Palette {
   static const peachLight = Color(0xFFFFEBDD);
   static const dark = Color(0xFF171A20);
   static const darkLight = Color(0xFF303640);
-  static const darkMid = Color(0xFF252B34);
+ 
   static const skin = Color(0xFF9A6247);
   static const skinLight = Color(0xFFC0805C);
-  static const white = Color(0xFFF8F5F2);
+
 }
 
 Paint _paint(
@@ -244,7 +244,7 @@ void _drawFileIcon(
         fontFamily: icon.fontFamily,
         package: icon.fontPackage,
         fontSize: 13,
-        color: Colors.white,
+     color: _Palette.orange,
       ),
     ),
     textDirection: TextDirection.ltr,
@@ -291,11 +291,11 @@ void _drawFileIcon(
 
   // Simple white file symbol.
   _roundRect(
-    canvas,
-    const Rect.fromLTWH(8, 7, 20, 22),
-    3,
-    _paint(_Palette.orange),
-  );
+  canvas,
+  const Rect.fromLTWH(4, 5, 20, 20),
+  5,
+  _paint(_Palette.peach),
+);
 
   _line(canvas, const Offset(12, 14), const Offset(23, 14),
       Colors.white, 2);
@@ -531,7 +531,7 @@ void _drawCategoryCard(
         fontFamily: icon.fontFamily,
         package: icon.fontPackage,
         fontSize: 13,
-        color: Colors.white,
+       color: _Palette.orange,
       ),
     ),
     textDirection: TextDirection.ltr,
@@ -926,12 +926,12 @@ class _OrganizePainter extends CustomPainter {
     ];
 
     final cardColors = [
-      _Palette.orange,
-      const Color(0xFFE84736),
-      const Color(0xFF626B78),
-      const Color(0xFF626B78),
-      _Palette.orangeDark,
-    ];
+  _Palette.orange,
+  _Palette.orange,
+  _Palette.orange,
+  _Palette.orange,
+  _Palette.orange,
+];
 
     final cardIcons = [
       Icons.description,
@@ -984,7 +984,7 @@ class _OrganizePainter extends CustomPainter {
         canvas,
         Rect.fromLTWH(73, y + 6, 23, 22),
         5,
-        _paint(cardColors[i]),
+        _paint(_Palette.peach),
       );
 
       // Feature icon

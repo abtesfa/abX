@@ -38,9 +38,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _runSync());
   }
 
-  void _runSync() {
-    unawaited(_sync.syncAll().catchError((Object _) {}));
-  }
+ void _runSync() {
+  unawaited(
+    _sync.syncAll().catchError((Object error, StackTrace stackTrace) {
+      debugPrint('Background sync failed: $error');
+
+      return const SyncReport(
+        uploaded: 0,
+        downloaded: 0,
+      );
+    }),
+  );
+}
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

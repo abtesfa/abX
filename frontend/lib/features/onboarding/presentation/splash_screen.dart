@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/bootstrap/app_bootstrap.dart';
 import '../../../core/routing/app_router.dart';
 import '../../profile/data/profile_service.dart';
 
@@ -21,7 +22,8 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _fadeAnimation;
   late final Animation<double> _textFadeAnimation;
 
-  Timer? _navigationTimer;
+  bool _starting = true;
+  String? _startupError;
 
   @override
   void initState() {
@@ -62,37 +64,104 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    _navigationTimer = Timer(
-      const Duration(seconds: 3),
-      _checkSessionAndNavigate,
-    );
+    // Allow Flutter to paint the splash screen before starting
+    // database and platform-plugin initialization.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_startApplication());
+      }
+    });
   }
 
-  Future<void> _checkSessionAndNavigate() async {
+  Future<void> _startApplication({
+    bool retry = false,
+  }) async {
     if (!mounted) return;
 
-    bool hasSession = false;
+    setState(() {
+      _starting = true;
+      _startupError = null;
+    });
 
     try {
-      hasSession = await ProfileService.restoreSession();
-    } catch (_) {
-      // If session restoration fails, don't erase saved credentials.
-      // Continue to onboarding only if no usable session is available.
-      final savedToken = await ProfileService.token();
-      hasSession = savedToken != null && savedToken.isNotEmpty;
+      final initialization = retry
+          ? AppBootstrap.retry()
+          : AppBootstrap.initialize();
+
+      // Preserve the original branded splash duration.
+      await Future.wait<void>([
+        initialization,
+        if (!retry)
+          Future<void>.delayed(
+            const Duration(seconds: 3),
+          ),
+      ]);
+
+      if (!mounted) return;
+
+      final hasSession = await _restoreSessionSafely();
+
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        hasSession
+            ? AppRouter.home
+            : AppRouter.onboarding,
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ABX startup could not complete: $error',
+      );
+
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
+      setState(() {
+        _starting = false;
+
+        _startupError =
+            'ABX could not finish opening its local data. '
+            'Your saved files have not been deleted. '
+            'Please try again.';
+      });
     }
+  }
 
-    if (!mounted) return;
+  Future<bool> _restoreSessionSafely() async {
+    try {
+      return await ProfileService.restoreSession();
+    } catch (error, stackTrace) {
+      // Do not clear credentials when session restoration
+      // encounters a temporary network or service error.
+      debugPrint(
+        'ABX session restoration was deferred: $error',
+      );
 
-    Navigator.pushReplacementNamed(
-      context,
-      hasSession ? AppRouter.home : AppRouter.onboarding,
-    );
+      debugPrintStack(stackTrace: stackTrace);
+
+      try {
+        final savedToken = await ProfileService.token();
+
+        return savedToken != null &&
+            savedToken.isNotEmpty;
+      } catch (fallbackError, fallbackStackTrace) {
+        debugPrint(
+          'ABX saved-session check failed: $fallbackError',
+        );
+
+        debugPrintStack(
+          stackTrace: fallbackStackTrace,
+        );
+
+        return false;
+      }
+    }
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -102,7 +171,8 @@ class _SplashScreenState extends State<SplashScreen>
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor:
+          Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [
@@ -125,7 +195,9 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                         ),
                       ),
+
                       const SizedBox(height: 22),
+
                       FadeTransition(
                         opacity: _textFadeAnimation,
                         child: Column(
@@ -139,7 +211,9 @@ class _SplashScreenState extends State<SplashScreen>
                                 letterSpacing: 1,
                               ),
                             ),
+
                             const SizedBox(height: 8),
+
                             Text(
                               'Your personal world of memories',
                               style: TextStyle(
@@ -153,26 +227,62 @@ class _SplashScreenState extends State<SplashScreen>
                           ],
                         ),
                       ),
+
+                      if (_startupError != null) ...[
+                        const SizedBox(height: 24),
+
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 320,
+                          ),
+                          child: Text(
+                            _startupError!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: colors.error,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        FilledButton.icon(
+                          onPressed: _starting
+                              ? null
+                              : () => _startApplication(
+                                    retry: true,
+                                  ),
+                          icon: const Icon(
+                            Icons.refresh_rounded,
+                          ),
+                          label: const Text('Retry'),
+                        ),
+                      ],
                     ],
                   );
                 },
               ),
             ),
-            Positioned(
-              bottom: 45,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: SizedBox(
-                  width: 25,
-                  height: 25,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: colors.primary.withValues(alpha: 0.9),
+
+            if (_starting)
+              Positioned(
+                bottom: 45,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: SizedBox(
+                    width: 25,
+                    height: 25,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: colors.primary.withValues(
+                        alpha: 0.9,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

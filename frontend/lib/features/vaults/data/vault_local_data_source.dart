@@ -1,4 +1,3 @@
-
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -7,23 +6,43 @@ import '../../../core/database/local_database.dart';
 class VaultLocalDataSource {
   final Uuid _uuid = const Uuid();
 
+  static const String personalVaultName = 'My Personal Vault – Personal';
+
   Future<void> ensurePersonalVault() async {
     final db = await LocalDatabase.instance.database;
 
     final rows = await db.query(
       'vaults',
       where: 'is_personal = 1 AND is_deleted = 0',
+      orderBy: 'created_at ASC',
       limit: 1,
     );
 
-    if (rows.isNotEmpty) return;
-
     final now = DateTime.now().toIso8601String();
+
+    if (rows.isNotEmpty) {
+      // Preserve the existing vault ID and all content linked to it.
+      final existing = rows.first;
+      if (existing['name'] != personalVaultName) {
+        await db.update(
+          'vaults',
+          {
+            'name': personalVaultName,
+            'description': 'Your private personal vault',
+            'updated_at': now,
+            'sync_status': 'pending',
+          },
+          where: 'id = ?',
+          whereArgs: [existing['id']],
+        );
+      }
+      return;
+    }
 
     await db.insert('vaults', {
       'id': _uuid.v4(),
-      'name': 'My Personal Vault',
-      'description': 'Your private device vault',
+      'name': personalVaultName,
+      'description': 'Your private personal vault',
       'owner_id': null,
       'is_personal': 1,
       'created_at': now,
@@ -49,8 +68,6 @@ class VaultLocalDataSource {
     bool isPersonal = false,
   }) async {
     final db = await LocalDatabase.instance.database;
-    final now = DateTime.now().toIso8601String();
-    final id = _uuid.v4();
 
     if (isPersonal) {
       await ensurePersonalVault();
@@ -59,6 +76,7 @@ class VaultLocalDataSource {
         'vaults',
         columns: ['id'],
         where: 'is_personal = 1 AND is_deleted = 0',
+        orderBy: 'created_at ASC',
         limit: 1,
       );
 
@@ -66,6 +84,9 @@ class VaultLocalDataSource {
         return existing.first['id'] as String;
       }
     }
+
+    final now = DateTime.now().toIso8601String();
+    final id = _uuid.v4();
 
     await db.insert('vaults', {
       'id': id,
@@ -82,9 +103,7 @@ class VaultLocalDataSource {
     return id;
   }
 
-  Future<List<Map<String, Object?>>> getMembers(
-    String vaultId,
-  ) async {
+  Future<List<Map<String, Object?>>> getMembers(String vaultId) async {
     final db = await LocalDatabase.instance.database;
 
     return db.query(

@@ -11,16 +11,75 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/database/local_database.dart';
 
+class _SessionRefreshException implements Exception {
+  const _SessionRefreshException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+}
+
 class ProfileService {
   static const _tokenKey = 'abx_access_token';
   static const _refreshTokenKey = 'abx_refresh_token';
   static const _nameKey = 'abx_user_name';
   static const _emailKey = 'abx_user_email';
+  static const _userIdKey = 'abx_user_id';
 
   static const FlutterSecureStorage _secureStorage =
       FlutterSecureStorage();
 
   static final ValueNotifier<int> sessionVersion = ValueNotifier<int>(0);
+  static final ValueNotifier<Map<String, dynamic>?> profile =
+      ValueNotifier<Map<String, dynamic>?>(null);
+
+  static Future<String?> currentUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedId = prefs.getString(_userIdKey);
+    if (savedId != null && savedId.isNotEmpty) return savedId;
+
+    // Older installations did not persist userId separately. The backend
+    // issues JWTs with the numeric user ID in the subject claim.
+    final accessToken = await _secureStorage.read(key: _tokenKey);
+    final subject =
+        accessToken == null ? null : _accessTokenSubject(accessToken);
+    if (subject == null || subject.isEmpty) return null;
+
+    await prefs.setString(_userIdKey, subject);
+    return subject;
+  }
+
+  static Future<Map<String, dynamic>?> cachedProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString(_nameKey);
+    final email = prefs.getString(_emailKey);
+    final userId = prefs.getString(_userIdKey);
+    if (name == null && email == null && userId == null) return null;
+    return {
+      if (userId != null) 'userId': userId,
+      if (name != null) 'fullName': name,
+      if (email != null) 'email': email,
+    };
+  }
+
+  static Future<void> _cacheProfile(Map<String, dynamic> data) async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = data['fullName']?.toString();
+    final email = data['email']?.toString();
+    final userId = data['userId']?.toString();
+
+    if (name != null && name.isNotEmpty) {
+      await prefs.setString(_nameKey, name);
+    }
+    if (email != null && email.isNotEmpty) {
+      await prefs.setString(_emailKey, email);
+    }
+    if (userId != null && userId.isNotEmpty) {
+      await prefs.setString(_userIdKey, userId);
+    }
+
+    final cached = await cachedProfile();
+    profile.value = cached == null ? null : Map<String, dynamic>.from(cached);
+  }
 
   static Future<String?>? _refreshInProgress;
 
@@ -46,11 +105,16 @@ class ProfileService {
       try {
         final newToken = await _refreshAccessToken();
         return newToken != null;
-      } catch (_) {
-        // A temporary network problem should not immediately
-        // log out a user whose existing access token is valid.
-        return accessToken != null &&
-            !_isAccessTokenExpired(accessToken);
+      } catch (error) {
+        // Keep the saved account when refresh failed because the device
+        // is offline or the server is temporarily unavailable. The app
+        // can retry when connectivity returns. A server rejection means
+        // the refresh credential is no longer valid.
+        if (error is _SessionRefreshException &&
+            (error.statusCode == 401 || error.statusCode == 403)) {
+          return false;
+        }
+        return true;
       }
     }
 
@@ -145,8 +209,9 @@ class ProfileService {
     final body = _decode(response);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ?? 'Could not refresh your session',
+      throw _SessionRefreshException(
+        response.statusCode,
+        body['message']?.toString() ?? 'Could not refresh your session',
       );
     }
 
@@ -191,6 +256,22 @@ class ProfileService {
     if (expiry == null) return true;
 
     return !expiry.isAfter(DateTime.now());
+  }
+
+  static String? _accessTokenSubject(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final normalized = base64Url.normalize(parts[1]);
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(normalized)),
+      );
+      if (payload is! Map<String, dynamic>) return null;
+      final subject = payload['sub']?.toString();
+      return subject == null || subject.isEmpty ? null : subject;
+    } catch (_) {
+      return null;
+    }
   }
 
   static DateTime? _accessTokenExpiry(String token) {
@@ -243,22 +324,7 @@ class ProfileService {
       value: refreshToken,
     );
 
-    final prefs = await SharedPreferences.getInstance();
-
-    if (data['fullName'] != null) {
-      await prefs.setString(
-        _nameKey,
-        data['fullName'].toString(),
-      );
-    }
-
-    if (data['email'] != null) {
-      await prefs.setString(
-        _emailKey,
-        data['email'].toString(),
-      );
-    }
-
+    await _cacheProfile(data);
     sessionVersion.value++;
   }
 
@@ -286,7 +352,9 @@ class ProfileService {
     await prefs.remove(_tokenKey);
     await prefs.remove(_nameKey);
     await prefs.remove(_emailKey);
+    await prefs.remove(_userIdKey);
 
+    profile.value = null;
     sessionVersion.value++;
   }
 
@@ -401,6 +469,7 @@ class ProfileService {
       );
     }
 
+    await _cacheProfile(body);
     return body;
   }
 
@@ -473,18 +542,7 @@ class ProfileService {
       );
     }
 
-    final prefs = await SharedPreferences.getInstance();
-
-    await prefs.setString(
-      _nameKey,
-      body['fullName'].toString(),
-    );
-
-    await prefs.setString(
-      _emailKey,
-      body['email'].toString(),
-    );
-
+    await _cacheProfile(body);
     return body;
   }
 
