@@ -1,8 +1,10 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../../core/routing/app_router.dart';
+import '../../profile/data/profile_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -30,32 +32,62 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 1800),
     );
 
-    // Logo zoom animation
     _scaleAnimation = Tween<double>(
       begin: 0.4,
       end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
-
-    // Logo fade animation
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.0, 0.65, curve: Curves.easeIn),
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.elasticOut,
+      ),
     );
 
-    // Text fade animation
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        0.0,
+        0.65,
+        curve: Curves.easeIn,
+      ),
+    );
+
     _textFadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.2, 0.85, curve: Curves.easeIn),
+      curve: const Interval(
+        0.2,
+        0.85,
+        curve: Curves.easeIn,
+      ),
     );
 
     _controller.forward();
 
-    // Navigate after 3 seconds
-    _navigationTimer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
+    _navigationTimer = Timer(
+      const Duration(seconds: 3),
+      _checkSessionAndNavigate,
+    );
+  }
 
-      Navigator.pushReplacementNamed(context, AppRouter.onboarding);
-    });
+  Future<void> _checkSessionAndNavigate() async {
+    if (!mounted) return;
+
+    bool hasSession = false;
+
+    try {
+      hasSession = await ProfileService.restoreSession();
+    } catch (_) {
+      // If session restoration fails, don't erase saved credentials.
+      // Continue to onboarding only if no usable session is available.
+      final savedToken = await ProfileService.token();
+      hasSession = savedToken != null && savedToken.isNotEmpty;
+    }
+
+    if (!mounted) return;
+
+    Navigator.pushReplacementNamed(
+      context,
+      hasSession ? AppRouter.home : AppRouter.onboarding,
+    );
   }
 
   @override
@@ -68,12 +100,12 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [
-            // CENTER LOGO AND BRAND
             Center(
               child: AnimatedBuilder(
                 animation: _controller,
@@ -81,7 +113,6 @@ class _SplashScreenState extends State<SplashScreen>
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Animated Vault Logo
                       FadeTransition(
                         opacity: _fadeAnimation,
                         child: ScaleTransition(
@@ -94,10 +125,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 22),
-
-                      // Animated brand name and tagline
                       FadeTransition(
                         opacity: _textFadeAnimation,
                         child: Column(
@@ -115,7 +143,9 @@ class _SplashScreenState extends State<SplashScreen>
                             Text(
                               'Your personal world of memories',
                               style: TextStyle(
-                                color: colors.onSurface.withValues(alpha: 0.8),
+                                color: colors.onSurface.withValues(
+                                  alpha: 0.8,
+                                ),
                                 fontSize: 14,
                                 letterSpacing: 0.3,
                               ),
@@ -128,8 +158,6 @@ class _SplashScreenState extends State<SplashScreen>
                 },
               ),
             ),
-
-            // BOTTOM LOADING INDICATOR
             Positioned(
               bottom: 45,
               left: 0,

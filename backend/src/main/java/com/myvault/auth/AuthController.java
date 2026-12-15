@@ -27,6 +27,7 @@ public class AuthController {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtTokenService tokens;
+    private final RefreshTokenService refreshTokens;
     private final PasswordResetService passwordReset;
     private final UserIdGenerator userIdGenerator;
     private final EntityManager entityManager;
@@ -35,6 +36,7 @@ public class AuthController {
             UserRepository users,
             PasswordEncoder encoder,
             JwtTokenService tokens,
+            RefreshTokenService refreshTokens,
             PasswordResetService passwordReset,
             UserIdGenerator userIdGenerator,
             EntityManager entityManager
@@ -42,6 +44,7 @@ public class AuthController {
         this.users = users;
         this.encoder = encoder;
         this.tokens = tokens;
+        this.refreshTokens = refreshTokens;
         this.passwordReset = passwordReset;
         this.userIdGenerator = userIdGenerator;
         this.entityManager = entityManager;
@@ -58,6 +61,10 @@ public class AuthController {
             @NotBlank String password
     ) {}
 
+    public record Refresh(
+            @NotBlank String refreshToken
+    ) {}
+
     public record ForgotPassword(
             @Email @NotBlank String email
     ) {}
@@ -67,6 +74,24 @@ public class AuthController {
             @NotBlank String code,
             @NotBlank @Size(min = 8) String newPassword
     ) {}
+
+    private Map<String, Object> createSession(
+            User user,
+            String message
+    ) {
+        RefreshTokenService.IssuedToken refresh =
+                refreshTokens.issue(user.getId());
+
+        return Map.of(
+                "message", message,
+                "userId", user.getId(),
+                "fullName", user.getFullName(),
+                "email", user.getEmail(),
+                "accessToken", tokens.issue(user.getId()),
+                "refreshToken", refresh.token(),
+                "refreshTokenExpiresAt", refresh.expiresAt().toString()
+        );
+    }
 
     @Transactional
     @PostMapping("/signup")
@@ -91,13 +116,8 @@ public class AuthController {
         entityManager.persist(user);
         entityManager.flush();
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Account created",
-                "userId", user.getId(),
-                "fullName", user.getFullName(),
-                "email", user.getEmail(),
-                "accessToken", tokens.issue(user.getId())
-        ));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(createSession(user, "Account created"));
     }
 
     @PostMapping("/login")
@@ -119,14 +139,51 @@ public class AuthController {
                     .body(Map.of("message", "Invalid email or password"));
         }
 
-        User account = user.get();
+        return ResponseEntity.ok(
+                createSession(user.get(), "Credentials verified")
+        );
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(
+            @Valid @RequestBody Refresh request
+    ) {
+
+        RefreshTokenService.IssuedToken refreshed =
+                refreshTokens.rotate(request.refreshToken());
+
+        if (refreshed == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Refresh token expired or invalid"));
+        }
+
+        Long userId = getUserId(request.refreshToken(), refreshed);
 
         return ResponseEntity.ok(Map.of(
-                "message", "Credentials verified",
-                "userId", account.getId(),
-                "fullName", account.getFullName(),
-                "email", account.getEmail(),
-                "accessToken", tokens.issue(account.getId())
+                "accessToken", tokens.issue(userId),
+                "refreshToken", refreshed.token(),
+                "refreshTokenExpiresAt", refreshed.expiresAt().toString()
+        ));
+    }
+
+    private Long getUserId(
+            String oldRefreshToken,
+            RefreshTokenService.IssuedToken refreshed
+    ) {
+        // The replacement token belongs to the same user.
+        // Retrieve the user ID from the newly stored token.
+        return refreshTokens.findUserId(refreshed.token());
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(
+            @Valid @RequestBody Refresh request
+    ) {
+
+        refreshTokens.revoke(request.refreshToken());
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Logged out successfully"
         ));
     }
 

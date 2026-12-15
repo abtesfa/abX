@@ -271,10 +271,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await ProfileService.logout();
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/login',
-      (_) => false,
-    );
+  context,
+  '/splash',
+  (_) => false, 
+);
   }
 
   Future<void> _deleteAccount() async {
