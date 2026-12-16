@@ -1,6 +1,5 @@
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -386,16 +385,18 @@ class ProfileService {
     return body;
   }
 
-  static Future<Map<String, dynamic>> login(
-      String email, String password) async {
-    final response = await http.post(
-      Uri.parse('${AppConfig.apiBaseUrl}/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'email': email.trim(),
-        'password': password,
-      }),
-    );
+ 
+static Future<Map<String, dynamic>> login(
+    String email, String password) async {
+  final response = await http.post(
+    Uri.parse('${AppConfig.apiBaseUrl}/auth/login'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({
+      'email': email.trim(),
+      'password': password,
+    }),
+  );
+
 
     final body = _decode(response);
 
