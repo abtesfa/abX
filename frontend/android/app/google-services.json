@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "931641219118",
+    "project_id": "abxt-9604a",
+    "storage_bucket": "abxt-9604a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:931641219118:android:4594772171de2b7e1427bf",
+        "android_client_info": {
+          "package_name": "com.example.my_vault"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBekijGPWwHv7cl5y-m7xldO9NcBr2tZjc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

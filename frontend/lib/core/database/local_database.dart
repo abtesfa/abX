@@ -22,7 +22,7 @@ class LocalDatabase {
 
     _database = await openDatabase(
       databasePath,
-      version: 15, // AI history ownership and account isolation
+      version: 16, // AI history ownership and account isolation
       onCreate: (db, version) async {
         await _create(db);
         await _upgradeToV4(db);
@@ -32,9 +32,10 @@ class LocalDatabase {
         await _upgradeToV11(db);
         await _upgradeToV12(db);
         await _upgradeToV13(db);
-        await _upgradeToV14(db);
-        await _upgradeToV15(db);
-        await _seedDemoDataIfEmpty(db);
+       await _upgradeToV14(db);
+       await _upgradeToV15(db);
+       await _upgradeToV16(db);
+       await _seedDemoDataIfEmpty(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -99,6 +100,13 @@ class LocalDatabase {
         if (oldVersion < 15) {
           await _upgradeToV15(db);
         }
+        // ============================================================
+// VERSION 16 MIGRATION: VAULT FILE DESCRIPTION
+// ============================================================
+        if (oldVersion < 16) {
+          await _upgradeToV16(db);
+        }
+
 
         if (oldVersion < 7) {
           await _seedDemoDataIfEmpty(db);
@@ -595,6 +603,18 @@ class LocalDatabase {
       CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated
       ON ai_conversations(user_id, updated_at)
     ''');
+  }
+    // ============================================================
+  // VERSION 16 MIGRATION: VAULT FILE DESCRIPTION
+  // ============================================================
+
+  Future<void> _upgradeToV16(Database db) async {
+    await _addColumnIfMissing(
+      db,
+      'vault_files',
+      'description',
+      'TEXT',
+    );
   }
 
   // ============================================================
