@@ -293,6 +293,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                         ),
+                        _QuickAction(
+  icon: Icons.folder_copy_outlined,
+  label: 'Folders',
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const UtilityScreen(
+        kind: UtilityKind.folders,
+      ),
+    ),
+  ),
+),
                       ],
                     ),
                   ],

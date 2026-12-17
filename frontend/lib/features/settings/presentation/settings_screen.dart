@@ -7,6 +7,7 @@ import '../../../core/security/app_lock_service.dart';
 import '../../../shared/theme/app_theme_controller.dart';
 import '../../profile/data/profile_service.dart';
 import '../../profile/presentation/profile_menu.dart';
+import '../../../core/services/automatic_sync_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,11 +21,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _appLockEnabled = false;
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
+  bool _automaticSyncEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _loadSecuritySettings();
+    _loadAutomaticSyncSetting();
   }
 
   Future<void> _loadSecuritySettings() async {
@@ -225,6 +228,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showError(Object error) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+    );
+  }
+
+  Future<void> _loadAutomaticSyncSetting() async {
+    final enabled = await AutomaticSyncSettings.isEnabled();
+
+    if (!mounted) return;
+
+    setState(() => _automaticSyncEnabled = enabled);
+  }
+
+  Future<void> _toggleAutomaticSync(bool enabled) async {
+    await AutomaticSyncSettings.setEnabled(enabled);
+
+    if (!mounted) return;
+
+    setState(() => _automaticSyncEnabled = enabled);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enabled
+              ? 'Automatic sync enabled.'
+              : 'Automatic sync paused. You can still sync manually.',
+        ),
+      ),
     );
   }
 
@@ -655,9 +684,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: 'Keep your local data and server data up to date.',
               icon: Icons.cloud_sync_outlined,
               children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.sync),
+                  title: const Text('Automatic sync'),
+                  subtitle: Text(
+                    _automaticSyncEnabled
+                        ? 'Sync when online, when the app opens, and while using abX.'
+                        : 'Paused. Your data remains on this device until you sync.',
+                  ),
+                  value: _automaticSyncEnabled,
+                  onChanged: _toggleAutomaticSync,
+                ),
+                const Divider(),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.sync),
+                  leading: const Icon(Icons.cloud_upload_outlined),
                   title: const Text('Sync now'),
                   subtitle: const Text(
                     'Upload pending changes and download updates',

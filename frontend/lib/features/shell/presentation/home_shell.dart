@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
-import '../../explorer/presentation/explorer_world_screen.dart';
+import '../../../core/services/automatic_sync_settings.dart';
 import '../../../core/services/sync_service.dart';
+import '../../explorer/presentation/explorer_world_screen.dart';
 
-/// The authenticated landing experience is Explorer World.
-/// Feature screens are opened from Explorer as independent full-screen routes.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -17,43 +16,62 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final SyncService _sync = SyncService();
+
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   Timer? _retryTimer;
+
+  bool _automaticSyncEnabled = true;
 
   @override
   void initState() {
     super.initState();
+
     WidgetsBinding.instance.addObserver(this);
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
-      (results) {
-        if (results.any((result) => result != ConnectivityResult.none)) {
-          _runSync();
-        }
-      },
-    );
-    _retryTimer = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => _runSync(),
-    );
+
+    _loadAutomaticSyncSetting();
+
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        _runSync();
+      }
+    });
+
+    _retryTimer = Timer.periodic(const Duration(minutes: 1), (_) => _runSync());
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _runSync());
   }
 
- void _runSync() {
-  unawaited(
-    _sync.syncAll().catchError((Object error, StackTrace stackTrace) {
-      debugPrint('Background sync failed: $error');
+  Future<void> _loadAutomaticSyncSetting() async {
+    final enabled = await AutomaticSyncSettings.isEnabled();
 
-      return const SyncReport(
-        uploaded: 0,
-        downloaded: 0,
-      );
-    }),
-  );
-}
+    if (!mounted) return;
+
+    setState(() => _automaticSyncEnabled = enabled);
+
+    if (enabled) {
+      _runSync();
+    }
+  }
+
+  void _runSync() {
+    if (!_automaticSyncEnabled) return;
+
+    unawaited(
+      _sync.syncAll().catchError((Object error, StackTrace stackTrace) {
+        debugPrint('Background sync failed: $error');
+
+        return const SyncReport(uploaded: 0, downloaded: 0);
+      }),
+    );
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _runSync();
+    if (state == AppLifecycleState.resumed) {
+      _loadAutomaticSyncSetting();
+    }
   }
 
   @override

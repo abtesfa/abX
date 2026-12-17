@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import '../../utility/presentation/utility_screens.dart';
 import '../../notes/presentation/notes_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../utility/presentation/ai_assistant_screen.dart';
@@ -121,13 +121,20 @@ const _world = <_Island>[
       _Island('completed', 'Completed', Icons.check_circle_outline, 'Completed tasks', []),
     ],
   ),
-  _Island(
+   _Island(
     'documents',
     'Documents',
     Icons.folder_open_outlined,
     'Your stored documents',
     [
       _Island('all_files', 'All Files', Icons.folder_outlined, 'Browse all documents', []),
+      _Island(
+        'folders',
+        'Folders',
+        Icons.folder_copy_outlined,
+        'Organize files into folders',
+        [],
+      ),
       _Island('personal_files', 'Personal', Icons.person_outline, 'Personal documents', []),
       _Island('work_files', 'Work', Icons.work_outline, 'Work documents', []),
       _Island('study_files', 'Study', Icons.school_outlined, 'Study documents', []),
@@ -316,7 +323,9 @@ class _ExplorerWorldScreenState extends State<ExplorerWorldScreen> {
           },
         );
         break;
-
+      case 'folders':
+        page = const UtilityScreen(kind: UtilityKind.folders);
+        break;
       case 'documents':
       case 'all_files':
       case 'personal_files':

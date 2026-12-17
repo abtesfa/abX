@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -22,7 +21,7 @@ class LocalDatabase {
 
     _database = await openDatabase(
       databasePath,
-      version: 16, // AI history ownership and account isolation
+      version: 17, // AI history ownership and account isolation
       onCreate: (db, version) async {
         await _create(db);
         await _upgradeToV4(db);
@@ -32,10 +31,11 @@ class LocalDatabase {
         await _upgradeToV11(db);
         await _upgradeToV12(db);
         await _upgradeToV13(db);
-       await _upgradeToV14(db);
-       await _upgradeToV15(db);
-       await _upgradeToV16(db);
-       await _seedDemoDataIfEmpty(db);
+        await _upgradeToV14(db);
+        await _upgradeToV15(db);
+        await _upgradeToV16(db);
+        await _upgradeToV17(db);
+        await _seedDemoDataIfEmpty(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -101,12 +101,14 @@ class LocalDatabase {
           await _upgradeToV15(db);
         }
         // ============================================================
-// VERSION 16 MIGRATION: VAULT FILE DESCRIPTION
-// ============================================================
+        // VERSION 16 MIGRATION: VAULT FILE DESCRIPTION
+        // ============================================================
         if (oldVersion < 16) {
           await _upgradeToV16(db);
         }
-
+        if (oldVersion < 17) {
+          await _upgradeToV17(db);
+        }
 
         if (oldVersion < 7) {
           await _seedDemoDataIfEmpty(db);
@@ -388,11 +390,7 @@ class LocalDatabase {
       await _addColumnIfMissing(db, table, 'vault_id', 'TEXT');
     }
 
-    for (final table in [
-      'folders',
-      'collections',
-      'bookmarks',
-    ]) {
+    for (final table in ['folders', 'collections', 'bookmarks']) {
       await _addColumnIfMissing(db, table, 'updated_at', 'TEXT');
 
       await _addColumnIfMissing(
@@ -417,12 +415,7 @@ class LocalDatabase {
       'INTEGER NOT NULL DEFAULT 0',
     );
 
-    await _addColumnIfMissing(
-      db,
-      'collection_items',
-      'created_at',
-      'TEXT',
-    );
+    await _addColumnIfMissing(db, 'collection_items', 'created_at', 'TEXT');
 
     await _addColumnIfMissing(
       db,
@@ -592,42 +585,38 @@ class LocalDatabase {
   // ============================================================
 
   Future<void> _upgradeToV15(Database db) async {
-    await _addColumnIfMissing(
-      db,
-      'ai_conversations',
-      'user_id',
-      'TEXT NULL',
-    );
+    await _addColumnIfMissing(db, 'ai_conversations', 'user_id', 'TEXT NULL');
 
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated
       ON ai_conversations(user_id, updated_at)
     ''');
   }
-    // ============================================================
+  // ============================================================
   // VERSION 16 MIGRATION: VAULT FILE DESCRIPTION
   // ============================================================
 
   Future<void> _upgradeToV16(Database db) async {
-    await _addColumnIfMissing(
-      db,
-      'vault_files',
-      'description',
-      'TEXT',
-    );
+    await _addColumnIfMissing(db, 'vault_files', 'description', 'TEXT');
   }
+  // ============================================================
+  // VERSION 17 MIGRATION: FILE-FOLDER RELATIONSHIPS
+  // ============================================================
 
+  Future<void> _upgradeToV17(Database db) async {
+    await _addColumnIfMissing(db, 'vault_files', 'folder_id', 'TEXT');
+
+    await db.execute('''
+    CREATE INDEX IF NOT EXISTS idx_vault_files_folder
+    ON vault_files(folder_id)
+  ''');
+  }
   // ============================================================
   // VERSION 12 MIGRATION
   // ============================================================
 
   Future<void> _upgradeToV12(Database db) async {
-    await _addColumnIfMissing(
-      db,
-      'reading_sessions',
-      'updated_at',
-      'TEXT',
-    );
+    await _addColumnIfMissing(db, 'reading_sessions', 'updated_at', 'TEXT');
 
     await _addColumnIfMissing(
       db,
@@ -636,15 +625,9 @@ class LocalDatabase {
       "TEXT NOT NULL DEFAULT 'pending'",
     );
 
-    final columns = await db.rawQuery(
-      'PRAGMA table_info(reading_sessions)',
-    );
+    final columns = await db.rawQuery('PRAGMA table_info(reading_sessions)');
 
-    final requiredNullable = {
-      'task_id',
-      'linked_item_id',
-      'linked_item_type',
-    };
+    final requiredNullable = {'task_id', 'linked_item_id', 'linked_item_type'};
 
     final hasRequiredNotNull = columns.any(
       (column) =>
@@ -704,11 +687,7 @@ class LocalDatabase {
 
     final now = DateTime.now().toIso8601String();
 
-    await db.update(
-      'notes',
-      {'created_at': now},
-      where: 'created_at IS NULL',
-    );
+    await db.update('notes', {'created_at': now}, where: 'created_at IS NULL');
   }
 
   // ============================================================
@@ -718,12 +697,7 @@ class LocalDatabase {
   Future<void> _upgradeToV14(Database db) async {
     // Existing databases may not have this column.
     // Add it only when it is missing.
-    await _addColumnIfMissing(
-      db,
-      'notes',
-      'description',
-      'TEXT',
-    );
+    await _addColumnIfMissing(db, 'notes', 'description', 'TEXT');
   }
 
   // ============================================================
@@ -731,17 +705,10 @@ class LocalDatabase {
   // ============================================================
 
   Future<void> _seedDemoDataIfEmpty(Database db) async {
-    final tables = [
-      'notes',
-      'vault_files',
-      'tasks',
-      'bookmarks',
-    ];
+    final tables = ['notes', 'vault_files', 'tasks', 'bookmarks'];
 
     for (final table in tables) {
-      final rows = await db.rawQuery(
-        'SELECT COUNT(*) AS count FROM $table',
-      );
+      final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM $table');
 
       if ((rows.first['count'] as int? ?? 0) > 0) {
         return;
@@ -767,17 +734,15 @@ class LocalDatabase {
     for (var index = 1; index <= 10; index++) {
       final suffix = index.toString().padLeft(2, '0');
 
-      final timestamp = now
-          .subtract(Duration(days: index))
-          .toIso8601String();
+      final timestamp = now.subtract(Duration(days: index)).toIso8601String();
 
       final noteId = 'demo-note-$suffix';
 
       final category = index % 3 == 0
           ? 'Study'
           : index % 3 == 1
-              ? 'Personal'
-              : 'Work';
+          ? 'Personal'
+          : 'Work';
 
       batch.insert('notes', {
         'id': noteId,
@@ -863,15 +828,13 @@ class LocalDatabase {
       for (var index = 1; index <= 10; index++) {
         final suffix = index.toString().padLeft(2, '0');
 
-        final timestamp = now
-            .subtract(Duration(days: index))
-            .toIso8601String();
+        final timestamp = now.subtract(Duration(days: index)).toIso8601String();
 
         final videoSubcategory = index % 3 == 0
             ? 'Study'
             : index % 3 == 1
-                ? 'Personal'
-                : 'Work';
+            ? 'Personal'
+            : 'Work';
 
         batch.insert('vault_files', {
           'id': 'demo-$category-$suffix',
@@ -880,9 +843,7 @@ class LocalDatabase {
           'mime_type': null,
           'size_bytes': 0,
           'category': category,
-          'subcategory': category == 'video'
-              ? videoSubcategory
-              : 'Personal',
+          'subcategory': category == 'video' ? videoSubcategory : 'Personal',
           'description':
               'Sample $category entry. Replace with an imported file.',
           'is_favorite': 0,
@@ -901,18 +862,13 @@ class LocalDatabase {
   // ============================================================
 
   Future<void> _rebuildReadingSessions(Database db) async {
-    final info = await db.rawQuery(
-      'PRAGMA table_info(reading_sessions)',
-    );
+    final info = await db.rawQuery('PRAGMA table_info(reading_sessions)');
 
     if (info.isEmpty) return;
 
-    final columns = {
-      for (final row in info) row['name'] as String: row,
-    };
+    final columns = {for (final row in info) row['name'] as String: row};
 
-    final taskRequired =
-        (columns['task_id']?['notnull'] as int? ?? 0) == 1;
+    final taskRequired = (columns['task_id']?['notnull'] as int? ?? 0) == 1;
 
     final itemRequired =
         (columns['linked_item_id']?['notnull'] as int? ?? 0) == 1;
@@ -981,18 +937,12 @@ class LocalDatabase {
     String column,
     String definition,
   ) async {
-    final result = await db.rawQuery(
-      'PRAGMA table_info($table)',
-    );
+    final result = await db.rawQuery('PRAGMA table_info($table)');
 
-    final columns = result
-        .map((item) => item['name'] as String)
-        .toSet();
+    final columns = result.map((item) => item['name'] as String).toSet();
 
     if (!columns.contains(column)) {
-      await db.execute(
-        'ALTER TABLE $table ADD COLUMN $column $definition',
-      );
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
     }
   }
 
@@ -1002,9 +952,7 @@ class LocalDatabase {
     final db = await database;
 
     await db.transaction((txn) async {
-      await txn.execute(
-        'UPDATE comments SET parent_comment_id = NULL',
-      );
+      await txn.execute('UPDATE comments SET parent_comment_id = NULL');
 
       const tables = [
         'ai_messages',
@@ -1032,9 +980,7 @@ class LocalDatabase {
 
     final documents = await getApplicationDocumentsDirectory();
 
-    final contentDirectory = Directory(
-      p.join(documents.path, 'vault_files'),
-    );
+    final contentDirectory = Directory(p.join(documents.path, 'vault_files'));
 
     if (await contentDirectory.exists()) {
       await contentDirectory.delete(recursive: true);
