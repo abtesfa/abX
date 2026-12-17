@@ -1,0 +1,64 @@
+
+name: ABX Android APK Build
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ABX Release APK
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      # 1. Download source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install Java 17
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Install Flutter 3.47.5
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      # 4. Display build versions
+      - name: Check build environment
+        run: |
+          flutter --version
+          java -version
+
+      # 5. Download dependencies
+      - name: Get dependencies
+        run: flutter pub get
+
+      # 6. Build release APK
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      # 7. Upload APK to GitHub
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABX-Android-APK
+          path: frontend/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
