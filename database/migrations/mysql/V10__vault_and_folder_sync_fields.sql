@@ -1,0 +1,28 @@
+﻿USE myvault;
+
+-- Add synchronization metadata to vaults.
+ALTER TABLE vaults
+  ADD COLUMN IF NOT EXISTS description TEXT NULL;
+
+ALTER TABLE vaults
+  ADD COLUMN IF NOT EXISTS is_personal BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE vaults
+  ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE vaults
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL
+    DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP;
+
+-- Add synchronization timestamp to vault memberships.
+ALTER TABLE vault_members
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL
+    DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP;
+
+-- Add synchronization timestamp to folders.
+ALTER TABLE folders
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL
+    DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP;

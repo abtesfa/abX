@@ -1,6 +1,5 @@
-USE myvault;
+﻿USE myvault;
 
--- Required by AuthController/RefreshTokenService for persistent login sessions.
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   token_hash CHAR(64) PRIMARY KEY,
   family_id CHAR(36) NOT NULL,
