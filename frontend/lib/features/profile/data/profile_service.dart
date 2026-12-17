@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -24,10 +23,12 @@ class ProfileService {
   static const _emailKey = 'abx_user_email';
   static const _userIdKey = 'abx_user_id';
 
-  static const FlutterSecureStorage _secureStorage =
-      FlutterSecureStorage();
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static final ValueNotifier<int> sessionVersion = ValueNotifier<int>(0);
+  static final ValueNotifier<Uint8List?> avatar = ValueNotifier<Uint8List?>(
+    null,
+  );
   static final ValueNotifier<Map<String, dynamic>?> profile =
       ValueNotifier<Map<String, dynamic>?>(null);
 
@@ -39,8 +40,9 @@ class ProfileService {
     // Older installations did not persist userId separately. The backend
     // issues JWTs with the numeric user ID in the subject claim.
     final accessToken = await _secureStorage.read(key: _tokenKey);
-    final subject =
-        accessToken == null ? null : _accessTokenSubject(accessToken);
+    final subject = accessToken == null
+        ? null
+        : _accessTokenSubject(accessToken);
     if (subject == null || subject.isEmpty) return null;
 
     await prefs.setString(_userIdKey, subject);
@@ -89,10 +91,8 @@ class ProfileService {
   static Future<bool> restoreSession() async {
     await _migrateLegacyAccessToken();
 
-    final accessToken =
-        await _secureStorage.read(key: _tokenKey);
-    final refreshToken =
-        await _secureStorage.read(key: _refreshTokenKey);
+    final accessToken = await _secureStorage.read(key: _tokenKey);
+    final refreshToken = await _secureStorage.read(key: _refreshTokenKey);
 
     if (accessToken == null && refreshToken == null) {
       return false;
@@ -119,14 +119,12 @@ class ProfileService {
 
     // Older sessions may have an access token but no refresh
     // token. Keep using it while it remains valid.
-    return accessToken != null &&
-        !_isAccessTokenExpired(accessToken);
+    return accessToken != null && !_isAccessTokenExpired(accessToken);
   }
 
   // Preserve access tokens saved by older app versions.
   static Future<void> _migrateLegacyAccessToken() async {
-    final secureToken =
-        await _secureStorage.read(key: _tokenKey);
+    final secureToken = await _secureStorage.read(key: _tokenKey);
 
     if (secureToken != null && secureToken.isNotEmpty) {
       return;
@@ -136,10 +134,7 @@ class ProfileService {
     final oldToken = prefs.getString(_tokenKey);
 
     if (oldToken != null && oldToken.isNotEmpty) {
-      await _secureStorage.write(
-        key: _tokenKey,
-        value: oldToken,
-      );
+      await _secureStorage.write(key: _tokenKey, value: oldToken);
       await prefs.remove(_tokenKey);
     }
   }
@@ -151,10 +146,8 @@ class ProfileService {
   static Future<String?> token() async {
     await _migrateLegacyAccessToken();
 
-    var accessToken =
-        await _secureStorage.read(key: _tokenKey);
-    final refreshToken =
-        await _secureStorage.read(key: _refreshTokenKey);
+    var accessToken = await _secureStorage.read(key: _tokenKey);
+    final refreshToken = await _secureStorage.read(key: _refreshTokenKey);
 
     if (accessToken == null || _isAccessTokenExpiring(accessToken)) {
       if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -162,16 +155,14 @@ class ProfileService {
           accessToken = await _refreshAccessToken();
         } catch (_) {
           // Keep the existing token if it is still valid.
-          if (accessToken == null ||
-              _isAccessTokenExpired(accessToken)) {
+          if (accessToken == null || _isAccessTokenExpired(accessToken)) {
             return null;
           }
         }
       }
     }
 
-    if (accessToken == null ||
-        _isAccessTokenExpired(accessToken)) {
+    if (accessToken == null || _isAccessTokenExpired(accessToken)) {
       return null;
     }
 
@@ -192,8 +183,7 @@ class ProfileService {
   }
 
   static Future<String?> _performRefresh() async {
-    final refreshToken =
-        await _secureStorage.read(key: _refreshTokenKey);
+    final refreshToken = await _secureStorage.read(key: _refreshTokenKey);
 
     if (refreshToken == null || refreshToken.isEmpty) {
       return null;
@@ -224,15 +214,9 @@ class ProfileService {
       throw Exception('Invalid session response from server');
     }
 
-    await _secureStorage.write(
-      key: _tokenKey,
-      value: newAccessToken,
-    );
+    await _secureStorage.write(key: _tokenKey, value: newAccessToken);
 
-    await _secureStorage.write(
-      key: _refreshTokenKey,
-      value: newRefreshToken,
-    );
+    await _secureStorage.write(key: _refreshTokenKey, value: newRefreshToken);
 
     sessionVersion.value++;
 
@@ -244,9 +228,7 @@ class ProfileService {
 
     if (expiry == null) return true;
 
-    return expiry.isBefore(
-      DateTime.now().add(const Duration(minutes: 1)),
-    );
+    return expiry.isBefore(DateTime.now().add(const Duration(minutes: 1)));
   }
 
   static bool _isAccessTokenExpired(String token) {
@@ -262,9 +244,7 @@ class ProfileService {
       final parts = token.split('.');
       if (parts.length != 3) return null;
       final normalized = base64Url.normalize(parts[1]);
-      final payload = jsonDecode(
-        utf8.decode(base64Url.decode(normalized)),
-      );
+      final payload = jsonDecode(utf8.decode(base64Url.decode(normalized)));
       if (payload is! Map<String, dynamic>) return null;
       final subject = payload['sub']?.toString();
       return subject == null || subject.isEmpty ? null : subject;
@@ -279,18 +259,14 @@ class ProfileService {
       if (parts.length != 3) return null;
 
       final normalized = base64Url.normalize(parts[1]);
-      final payload = jsonDecode(
-        utf8.decode(base64Url.decode(normalized)),
-      );
+      final payload = jsonDecode(utf8.decode(base64Url.decode(normalized)));
 
       if (payload is! Map<String, dynamic>) return null;
 
       final exp = payload['exp'];
       if (exp is! num) return null;
 
-      return DateTime.fromMillisecondsSinceEpoch(
-        exp.toInt() * 1000,
-      );
+      return DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000);
     } catch (_) {
       return null;
     }
@@ -300,8 +276,7 @@ class ProfileService {
   // SAVE AND LOG OUT
   // --------------------------------------------------
 
-  static Future<void> saveSession(
-      Map<String, dynamic> data) async {
+  static Future<void> saveSession(Map<String, dynamic> data) async {
     final accessToken = data['accessToken']?.toString();
     final refreshToken = data['refreshToken']?.toString();
 
@@ -313,23 +288,16 @@ class ProfileService {
       throw Exception('Server did not provide a refresh token');
     }
 
-    await _secureStorage.write(
-      key: _tokenKey,
-      value: accessToken,
-    );
+    await _secureStorage.write(key: _tokenKey, value: accessToken);
 
-    await _secureStorage.write(
-      key: _refreshTokenKey,
-      value: refreshToken,
-    );
+    await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
 
     await _cacheProfile(data);
     sessionVersion.value++;
   }
 
   static Future<void> logout() async {
-    final refreshToken =
-        await _secureStorage.read(key: _refreshTokenKey);
+    final refreshToken = await _secureStorage.read(key: _refreshTokenKey);
 
     // Revoke the server session when possible.
     if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -362,7 +330,10 @@ class ProfileService {
   // --------------------------------------------------
 
   static Future<Map<String, dynamic>> signup(
-      String fullName, String email, String password) async {
+    String fullName,
+    String email,
+    String password,
+  ) async {
     final response = await http.post(
       Uri.parse('${AppConfig.apiBaseUrl}/auth/signup'),
       headers: {'Content-Type': 'application/json'},
@@ -376,27 +347,22 @@ class ProfileService {
     final body = _decode(response);
 
     if (response.statusCode != 201) {
-      throw Exception(
-        body['message'] ?? 'Unable to create account',
-      );
+      throw Exception(body['message'] ?? 'Unable to create account');
     }
 
     await saveSession(body);
     return body;
   }
 
- 
-static Future<Map<String, dynamic>> login(
-    String email, String password) async {
-  final response = await http.post(
-    Uri.parse('${AppConfig.apiBaseUrl}/auth/login'),
-    headers: {'Content-Type': 'application/json'},
-    body: jsonEncode({
-      'email': email.trim(),
-      'password': password,
-    }),
-  );
-
+  static Future<Map<String, dynamic>> login(
+    String email,
+    String password,
+  ) async {
+    final response = await http.post(
+      Uri.parse('${AppConfig.apiBaseUrl}/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email.trim(), 'password': password}),
+    );
 
     final body = _decode(response);
 
@@ -422,9 +388,7 @@ static Future<Map<String, dynamic>> login(
     final body = _decode(response);
 
     if (response.statusCode != 202) {
-      throw Exception(
-        body['message'] ?? 'Could not request a reset code',
-      );
+      throw Exception(body['message'] ?? 'Could not request a reset code');
     }
   }
 
@@ -443,12 +407,9 @@ static Future<Map<String, dynamic>> login(
       }),
     );
 
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       final body = _decode(response);
-      throw Exception(
-        body['message'] ?? 'Password reset failed',
-      );
+      throw Exception(body['message'] ?? 'Password reset failed');
     }
   }
 
@@ -465,9 +426,7 @@ static Future<Map<String, dynamic>> login(
     final body = _decode(response);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ?? 'Could not load profile',
-      );
+      throw Exception(body['message'] ?? 'Could not load profile');
     }
 
     await _cacheProfile(body);
@@ -478,9 +437,7 @@ static Future<Map<String, dynamic>> login(
     final accessToken = await token();
 
     if (accessToken == null || accessToken.isEmpty) {
-      throw Exception(
-        'Sign in before uploading a profile photo.',
-      );
+      throw Exception('Sign in before uploading a profile photo.');
     }
 
     final request = http.MultipartRequest(
@@ -489,17 +446,13 @@ static Future<Map<String, dynamic>> login(
     );
 
     request.headers['Authorization'] = 'Bearer $accessToken';
-    request.files.add(
-      await http.MultipartFile.fromPath('file', file.path),
-    );
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
 
     final streamed = await request.send();
     final response = await http.Response.fromStream(streamed);
 
     if (response.statusCode == 401) {
-      throw Exception(
-        'Your session has expired. Please try again.',
-      );
+      throw Exception('Your session has expired. Please try again.');
     }
 
     if (response.statusCode == 403) {
@@ -513,8 +466,7 @@ static Future<Map<String, dynamic>> login(
     if (response.statusCode != 200) {
       final body = _decode(response);
       throw Exception(
-        body['message'] ??
-            'Image upload failed (HTTP ${response.statusCode}).',
+        body['message'] ?? 'Image upload failed (HTTP ${response.statusCode}).',
       );
     }
   }
@@ -525,22 +477,14 @@ static Future<Map<String, dynamic>> login(
   }) async {
     final response = await http.put(
       Uri.parse('${AppConfig.apiBaseUrl}/users/me'),
-      headers: {
-        ...await _headers(),
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'fullName': fullName.trim(),
-        'email': email.trim(),
-      }),
+      headers: {...await _headers(), 'Content-Type': 'application/json'},
+      body: jsonEncode({'fullName': fullName.trim(), 'email': email.trim()}),
     );
 
     final body = _decode(response);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ?? 'Could not update profile',
-      );
+      throw Exception(body['message'] ?? 'Could not update profile');
     }
 
     await _cacheProfile(body);
@@ -550,20 +494,14 @@ static Future<Map<String, dynamic>> login(
   static Future<void> deleteAccount(String password) async {
     final response = await http.delete(
       Uri.parse('${AppConfig.apiBaseUrl}/users/me'),
-      headers: {
-        ...await _headers(),
-        'Content-Type': 'application/json',
-      },
+      headers: {...await _headers(), 'Content-Type': 'application/json'},
       body: jsonEncode({'password': password}),
     );
 
     final body = _decode(response);
 
-    if (response.statusCode != 200 &&
-        response.statusCode != 204) {
-      throw Exception(
-        body['message'] ?? 'Could not delete account',
-      );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception(body['message'] ?? 'Could not delete account');
     }
 
     await LocalDatabase.instance.clearAllUserData();
@@ -571,13 +509,12 @@ static Future<Map<String, dynamic>> login(
   }
 
   static Future<void> changePassword(
-      String currentPassword, String newPassword) async {
+    String currentPassword,
+    String newPassword,
+  ) async {
     final response = await http.put(
       Uri.parse('${AppConfig.apiBaseUrl}/users/me/password'),
-      headers: {
-        ...await _headers(),
-        'Content-Type': 'application/json',
-      },
+      headers: {...await _headers(), 'Content-Type': 'application/json'},
       body: jsonEncode({
         'currentPassword': currentPassword,
         'newPassword': newPassword,
@@ -587,9 +524,7 @@ static Future<Map<String, dynamic>> login(
     final body = _decode(response);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ?? 'Password update failed',
-      );
+      throw Exception(body['message'] ?? 'Password update failed');
     }
   }
 
@@ -599,15 +534,18 @@ static Future<Map<String, dynamic>> login(
       headers: await _headers(),
     );
 
-    if (response.statusCode == 404) return null;
+    if (response.statusCode == 404) {
+      avatar.value = null;
+      return null;
+    }
 
     if (response.statusCode != 200) {
       throw Exception('Could not load profile image');
     }
 
-    return response.bodyBytes;
+    avatar.value = response.bodyBytes;
+    return avatar.value;
   }
-
   // --------------------------------------------------
   // HTTP HELPERS
   // --------------------------------------------------
@@ -615,13 +553,10 @@ static Future<Map<String, dynamic>> login(
   static Future<Map<String, String>> _headers() async {
     final accessToken = await token();
 
-    return {
-      'Authorization': 'Bearer ${accessToken ?? ''}',
-    };
+    return {'Authorization': 'Bearer ${accessToken ?? ''}'};
   }
 
-  static Map<String, dynamic> _decode(
-      http.Response response) {
+  static Map<String, dynamic> _decode(http.Response response) {
     final responseBody = response.body.trim();
 
     if (responseBody.isEmpty) return {};
@@ -643,9 +578,7 @@ static Future<Map<String, dynamic>> login(
         return {'message': decoded};
       }
 
-      return {
-        'message': 'Unexpected response format from server.',
-      };
+      return {'message': 'Unexpected response format from server.'};
     } on FormatException {
       return {'message': responseBody};
     }

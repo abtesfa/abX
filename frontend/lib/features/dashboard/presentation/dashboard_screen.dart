@@ -32,7 +32,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<_DashboardStats> _loadStats() async {
     final db = await LocalDatabase.instance.database;
 
-    Future<int> count(String table, {String? where, List<Object?>? args}) async {
+    Future<int> count(
+      String table, {
+      String? where,
+      List<Object?>? args,
+    }) async {
       final rows = await db.rawQuery(
         'SELECT COUNT(*) AS total FROM $table'
         '${where == null ? '' : ' WHERE $where'}',
@@ -62,7 +66,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
     final overdueTasks = await count(
       'tasks',
-      where: 'is_deleted = 0 AND completed = 0 '
+      where:
+          'is_deleted = 0 AND completed = 0 '
           'AND due_at IS NOT NULL AND datetime(due_at) < datetime(?)',
       args: [DateTime.now().toIso8601String()],
     );
@@ -85,8 +90,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const tables = ['notes', 'vault_files', 'bookmarks', 'tasks'];
 
     for (var offset = 6; offset >= 0; offset--) {
-      final day = DateTime(now.year, now.month, now.day)
-          .subtract(Duration(days: offset));
+      final day = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: offset));
       final dayKey = _dateKey(day);
       var total = 0;
       for (final table in tables) {
@@ -192,16 +200,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Text(
                       'Your workspace at a glance',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
-                          ),
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       'Live totals from the content stored in this device.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.secondary,
-                          ),
+                        color: AppColors.secondary,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     _MetricGrid(stats: stats),
@@ -210,10 +218,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            flex: 3,
-                            child: _ActivityCard(stats: stats),
-                          ),
+                          Expanded(flex: 3, child: _ActivityCard(stats: stats)),
                           const SizedBox(width: 14),
                           Expanded(
                             flex: 2,
@@ -249,8 +254,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Text(
                       'Quick access',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -263,9 +268,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const UtilityScreen(
-                                kind: UtilityKind.import,
-                              ),
+                              builder: (_) =>
+                                  const UtilityScreen(kind: UtilityKind.import),
                             ),
                           ),
                         ),
@@ -286,18 +290,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => const LibraryScreen(),
-                            ),
-                          ),
-                        ),
-                        _QuickAction(
-                          icon: Icons.sync_rounded,
-                          label: 'Backup & sync',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const UtilityScreen(
-                                kind: UtilityKind.sync,
-                              ),
                             ),
                           ),
                         ),
@@ -332,20 +324,20 @@ class _DashboardStats {
   });
 
   factory _DashboardStats.empty() => const _DashboardStats(
-        notes: 0,
-        documents: 0,
-        videos: 0,
-        photos: 0,
-        links: 0,
-        totalTasks: 0,
-        completedTasks: 0,
-        overdueTasks: 0,
-        storageBytes: 0,
-        readingMinutes: 0,
-        weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
-        weekLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        recent: [],
-      );
+    notes: 0,
+    documents: 0,
+    videos: 0,
+    photos: 0,
+    links: 0,
+    totalTasks: 0,
+    completedTasks: 0,
+    overdueTasks: 0,
+    storageBytes: 0,
+    readingMinutes: 0,
+    weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
+    weekLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    recent: [],
+  );
 
   final int notes;
   final int documents;
@@ -385,40 +377,36 @@ class _MetricGrid extends StatelessWidget {
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        
-       
-
-final columns = constraints.maxWidth >= 1600
-    ? 6
-    : constraints.maxWidth >= 1200
-        ? 5
-        : constraints.maxWidth >= 900
+        final columns = constraints.maxWidth >= 1600
+            ? 6
+            : constraints.maxWidth >= 1200
+            ? 5
+            : constraints.maxWidth >= 900
             ? 4
             : constraints.maxWidth >= 600
-                ? 3
-                : 2;
+            ? 3
+            : 2;
 
-return GridView.builder(
-  shrinkWrap: true,
-  physics: const NeverScrollableScrollPhysics(),
-  itemCount: metrics.length,
-  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: columns,
-    crossAxisSpacing: 10,
-    mainAxisSpacing: 10,
-    mainAxisExtent: 115,
-  ),
-  itemBuilder: (context, index) {
-    final metric = metrics[index];
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: metrics.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 115,
+          ),
+          itemBuilder: (context, index) {
+            final metric = metrics[index];
 
-    return _MetricCard(
-      label: metric.$1,
-      value: metric.$2,
-      icon: metric.$3,
-    );
-  },
-);
-
+            return _MetricCard(
+              label: metric.$1,
+              value: metric.$2,
+              icon: metric.$3,
+            );
+          },
+        );
       },
     );
   }
@@ -459,17 +447,17 @@ class _MetricCard extends StatelessWidget {
                 Text(
                   value,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
                 ),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.secondary,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
                 ),
               ],
             ),
@@ -515,9 +503,9 @@ class _ActivityCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               '${stats.weeklyActivity.fold<int>(0, (a, b) => a + b)} updates in the last 7 days',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.secondary,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
             ),
           ),
         ],
@@ -560,7 +548,11 @@ class _ActivityPainter extends CustomPainter {
 
     for (var line = 0; line < 4; line++) {
       final y = top + chartHeight * line / 3;
-      canvas.drawLine(Offset(left, y), Offset(size.width - right, y), gridPaint);
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(size.width - right, y),
+        gridPaint,
+      );
     }
 
     final slot = chartWidth / (values.isEmpty ? 1 : values.length);
@@ -592,8 +584,10 @@ class _ActivityPainter extends CustomPainter {
       textPainter.layout();
       textPainter.paint(
         canvas,
-        Offset(left + slot * i + (slot - textPainter.width) / 2,
-            size.height - bottom + 8),
+        Offset(
+          left + slot * i + (slot - textPainter.width) / 2,
+          size.height - bottom + 8,
+        ),
       );
     }
   }
@@ -677,7 +671,7 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final total = values.fold<int>(0, (a, b) => a + b);
     final rect = Offset.zero & size;
-   
+
     const stroke = 18.0;
     final circle = rect.deflate(stroke / 2);
 
@@ -740,8 +734,8 @@ class _TaskProgressCard extends StatelessWidget {
                 child: Text(
                   '${(progress * 100).round()}%',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               Text(
@@ -803,15 +797,15 @@ class _StorageCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             _formatBytes(stats.storageBytes),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           Text(
             'Across ${stats.documents + stats.photos + stats.videos} files',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.secondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
           ),
         ],
       ),
@@ -846,8 +840,9 @@ class _RecentCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 17,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
                     child: Icon(
                       _activityIcon(kind),
                       size: 17,
@@ -882,33 +877,30 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
-      );
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ),
+        Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
 }
 
 class _QuickAction extends StatelessWidget {
@@ -924,43 +916,33 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
+    color: AppColors.white,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      hoverColor: AppColors.paleCoral,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          hoverColor: AppColors.paleCoral,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ],
-            ),
-          ),
+          border: Border.all(color: AppColors.border),
         ),
-      );
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({
-    this.title,
-    this.subtitle,
-    required this.child,
-  });
+  const _Panel({this.title, this.subtitle, required this.child});
 
   final String? title;
   final String? subtitle;
@@ -968,81 +950,78 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (title != null) ...[
-                Text(
-                  title!,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.secondary,
-                        ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-              ],
-              child,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Text(
+              title!,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                subtitle!,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
+              ),
             ],
-          ),
-        ),
-      );
+            const SizedBox(height: 14),
+          ],
+          child,
+        ],
+      ),
+    ),
+  );
 }
 
 class _DashboardError extends StatelessWidget {
-  const _DashboardError({
-    required this.message,
-    required this.onRetry,
-  });
+  const _DashboardError({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.analytics_outlined, size: 42),
-              const SizedBox(height: 12),
-              const Text('Could not load dashboard analytics.'),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.analytics_outlined, size: 42),
+          const SizedBox(height: 12),
+          const Text('Could not load dashboard analytics.'),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-        ),
-      );
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 IconData _activityIcon(String kind) => switch (kind) {
-      'Note' => Icons.sticky_note_2_outlined,
-      'Document' => Icons.description_outlined,
-      'Photo' => Icons.photo_outlined,
-      'Video' => Icons.play_circle_outline,
-      'Link' => Icons.link_outlined,
-      _ => Icons.task_alt_outlined,
-    };
+  'Note' => Icons.sticky_note_2_outlined,
+  'Document' => Icons.description_outlined,
+  'Photo' => Icons.photo_outlined,
+  'Video' => Icons.play_circle_outline,
+  'Link' => Icons.link_outlined,
+  _ => Icons.task_alt_outlined,
+};
 
 String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';

@@ -53,10 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (helper != null) ...[
-              Text(helper),
-              const SizedBox(height: 12),
-            ],
+            if (helper != null) ...[Text(helper), const SizedBox(height: 12)],
             TextField(
               controller: first,
               obscureText: true,
@@ -94,7 +91,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   !RegExp(r'^\d{4,8}$').hasMatch(first.text)) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
                   const SnackBar(
-                      content: Text('PIN must contain 4 to 8 digits.')),
+                    content: Text('PIN must contain 4 to 8 digits.'),
+                  ),
                 );
                 return;
               }
@@ -168,8 +166,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: next,
               obscureText: true,
               keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'New PIN (4–8 digits)'),
+              decoration: const InputDecoration(
+                labelText: 'New PIN (4–8 digits)',
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -191,7 +190,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   next.text != confirm.text) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
                   const SnackBar(
-                      content: Text('Enter matching PINs of 4 to 8 digits.')),
+                    content: Text('Enter matching PINs of 4 to 8 digits.'),
+                  ),
                 );
                 return;
               }
@@ -246,9 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            error.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
         ),
       );
     } finally {
@@ -332,9 +330,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                error
-                                    .toString()
-                                    .replaceFirst('Exception: ', ''),
+                                error.toString().replaceFirst(
+                                  'Exception: ',
+                                  '',
+                                ),
                               ),
                             ),
                           );
@@ -469,15 +468,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showFaq() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const _FaqScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const _FaqScreen()));
   }
 
   void _showTermsAndConditions() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const _TermsScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const _TermsScreen()));
   }
 
   @override
@@ -493,10 +492,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         appBar: AppBar(
           title: const Text('Settings'),
           actions: const [
-            Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: ProfileMenu(),
-            )
+            Padding(padding: EdgeInsets.only(right: 12), child: ProfileMenu()),
           ],
         ),
         body: ListView(
@@ -663,8 +659,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.sync),
                   title: const Text('Sync now'),
-                  subtitle:
-                      const Text('Upload pending changes and download updates'),
+                  subtitle: const Text(
+                    'Upload pending changes and download updates',
+                  ),
                   trailing: _syncing
                       ? const SizedBox(
                           width: 20,
@@ -685,12 +682,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.ios_share_outlined),
                   title: const Text('Share abX'),
-                  subtitle: const Text('Share the app with someone'),
+                  subtitle: const Text('Share the app download link'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Share.share(
-                    'Discover abX — your personal space for everything important.',
+                    'Discover abX — your personal space for everything important.\n\n'
+                    'Download the latest Android version here:\n'
+                    'https://github.com/abtesfa/abX/releases',
                   ),
                 ),
+
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.support_agent_outlined),
@@ -731,51 +731,51 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE6E6E6)
-                : Theme.of(context).dividerColor,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFFE6E6E6)
+            : Theme.of(context).dividerColor,
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, color: Theme.of(context).colorScheme.primary),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
+              if (icon != null) ...[
+                Icon(icon, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 10),
               ],
-              const SizedBox(height: 12),
-              ...children,
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
-      );
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }
 
 class _FaqScreen extends StatelessWidget {
@@ -817,10 +817,7 @@ class _FaqScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('FAQ'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('FAQ'), centerTitle: true),
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         itemCount: _faqs.length,
@@ -921,17 +918,17 @@ class _TermsScreen extends StatelessWidget {
                 Text(
                   _sections[index].title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _sections[index].content,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.35,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
                 ),
                 if (index < _sections.length - 1) const SizedBox(height: 18),
               ],
@@ -969,19 +966,16 @@ class _SettingsExpansionCard extends StatelessWidget {
       ),
       child: ExpansionTile(
         initiallyExpanded: initiallyExpanded,
-        tilePadding: const EdgeInsets.symmetric(
-          horizontal: 22,
-          vertical: 12,
-        ),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
         childrenPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         collapsedIconColor: Theme.of(context).colorScheme.primary,
         iconColor: Theme.of(context).colorScheme.primary,
         title: Text(
           title,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         children: [
           Align(
@@ -989,9 +983,9 @@ class _SettingsExpansionCard extends StatelessWidget {
             child: Text(
               content,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.3,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.3,
+              ),
             ),
           ),
         ],
@@ -1020,18 +1014,16 @@ class _PasswordFieldState extends State<_PasswordField> {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: widget.controller,
-        obscureText: _obscure,
-        validator: widget.validator,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          suffixIcon: IconButton(
-            tooltip: _obscure ? 'Show password' : 'Hide password',
-            onPressed: () => setState(() => _obscure = !_obscure),
-            icon: Icon(
-              _obscure ? Icons.visibility_outlined : Icons.visibility_off,
-            ),
-          ),
-        ),
-      );
+    controller: widget.controller,
+    obscureText: _obscure,
+    validator: widget.validator,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      suffixIcon: IconButton(
+        tooltip: _obscure ? 'Show password' : 'Hide password',
+        onPressed: () => setState(() => _obscure = !_obscure),
+        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off),
+      ),
+    ),
+  );
 }

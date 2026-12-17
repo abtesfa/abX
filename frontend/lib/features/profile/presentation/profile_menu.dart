@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../data/profile_service.dart';
@@ -12,8 +10,6 @@ class ProfileMenu extends StatefulWidget {
 }
 
 class _ProfileMenuState extends State<ProfileMenu> {
-  Uint8List? _avatar;
-
   @override
   void initState() {
     super.initState();
@@ -22,11 +18,9 @@ class _ProfileMenuState extends State<ProfileMenu> {
 
   Future<void> _loadAvatar() async {
     try {
-      final bytes = await ProfileService.avatarBytes();
-      if (!mounted) return;
-      setState(() => _avatar = bytes);
+      await ProfileService.avatarBytes();
     } catch (_) {
-      // The default avatar is shown when no profile image is available.
+      // Keep the default profile icon if loading fails.
     }
   }
 
@@ -35,22 +29,29 @@ class _ProfileMenuState extends State<ProfileMenu> {
   }
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-        message: 'My profile',
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _openProfile,
-          child: CircleAvatar(
-            radius: 19,
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            backgroundImage: _avatar == null ? null : MemoryImage(_avatar!),
-            child: _avatar == null
-                ? Icon(
-                    Icons.person_outline,
-                    color: Theme.of(context).colorScheme.primary,
-                  )
-                : null,
-          ),
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'My profile',
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: _openProfile,
+        child: ValueListenableBuilder(
+          valueListenable: ProfileService.avatar,
+          builder: (context, avatar, child) {
+            return CircleAvatar(
+              radius: 19,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              backgroundImage: avatar == null ? null : MemoryImage(avatar),
+              child: avatar == null
+                  ? Icon(
+                      Icons.person_outline,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
+            );
+          },
         ),
-      );
+      ),
+    );
+  }
 }

@@ -2,9 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/routing/app_router.dart';
 
-import '../../../core/database/local_database.dart';
-import '../../../core/services/sync_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../data/profile_service.dart';
 
@@ -211,71 +210,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
     email.dispose();
   }
 
-  Future<void> _logout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text(
-          'abX will try to sync your latest changes first. Then local content '
-          'and AI chat history on this device will be cleared to protect your '
-          'account before another person signs in.',
+ 
+Future<void> _logout() async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Log out?'),
+      content: const Text(
+        'Are you sure you want to log out? '
+        'Your saved content will remain on this device.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Log out'),
-          ),
-        ],
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Log out'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed != true) return;
+
+  try {
+    await ProfileService.logout();
+
+    if (!mounted) return;
+
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRouter.splash,
+      (_) => false,
+    );
+  } catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Unable to log out. Please try again.'),
       ),
     );
-
-    if (confirmed != true) return;
-
-    try {
-      await SyncService().syncAll();
-    } catch (_) {
-      if (!mounted) return;
-      final discardLocalData = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Could not sync your latest changes'),
-          content: const Text(
-            'To protect your information from being shown to another account '
-            'on this device, logging out will clear local app data. '
-            'If you have unsynchronized changes, they will be lost.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Stay signed in'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.danger,
-              ),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Log out and clear data'),
-            ),
-          ],
-        ),
-      );
-      if (discardLocalData != true) return;
-    }
-
-    await LocalDatabase.instance.clearAllUserData();
-    await ProfileService.logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(
-  context,
-  '/splash',
-  (_) => false, 
-);
   }
+}
+
 
   Future<void> _deleteAccount() async {
     final password = TextEditingController();

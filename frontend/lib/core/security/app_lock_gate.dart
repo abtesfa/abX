@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/profile/data/profile_service.dart';
-import '../database/local_database.dart';
+
 import '../routing/app_router.dart';
 import 'app_lock_service.dart';
 
@@ -245,62 +245,56 @@ class _AppLockScreenState extends State<_AppLockScreen> {
     }
   }
 
-  Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out of abX?'),
-        content: const Text(
-          'Signing out from the lock screen clears local '
-          'app data on this device to protect your account. '
-          'Any unsynchronized changes will be lost.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Sign out and clear data'),
-          ),
-        ],
+ 
+Future<void> _signOut() async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Sign out of ABX?'),
+      content: const Text(
+        'You will return to the ABX splash screen. '
+        'Your saved content will remain on this device.',
       ),
-    );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Sign out'),
+        ),
+      ],
+    ),
+  );
 
-    if (confirmed != true) return;
+  if (confirmed != true) return;
+
+  setState(() {
+    _busy = true;
+  });
+
+  try {
+    await ProfileService.logout();
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRouter.splash,
+      (_) => false,
+    );
+  } catch (error) {
+    if (!mounted) return;
 
     setState(() {
-      _busy = true;
+      _busy = false;
+      _error = 'Unable to sign out. Please try again.';
     });
 
-    try {
-      await LocalDatabase.instance.clearAllUserData();
-      await ProfileService.logout();
-
-      if (!mounted) return;
-
-      widget.onUnlocked();
-
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRouter.login,
-        (_) => false,
-      );
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _busy = false;
-        _error = 'Unable to sign out. Please try again.';
-      });
-
-      debugPrint('Lock screen sign-out error: $error');
-    }
+    debugPrint('Lock screen sign-out error: $error');
   }
+}
+
 
   @override
   Widget build(BuildContext context) {
