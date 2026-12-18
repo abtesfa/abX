@@ -6,7 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/local_database.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/abx_app_bar.dart';
-import '../../../shared/widgets/abx_mock_preview.dart';
+
 import '../../../shared/widgets/shared_widgets.dart';
 import '../../comments/data/comment_local_data_source.dart';
 import '../../comments/domain/comment_model.dart';
@@ -693,73 +693,38 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     );
                   }
 
-                  final items = snapshot.data ?? [];
+                 final items = snapshot.data ?? [];
 
-                  if (items.isEmpty) {
-                    if (selectedCategory == 'All' && query.isEmpty) {
-                      return AbxMockPreview(
-                        title: 'Saved links',
-                        subtitle: 'Example websites organized for quick access',
-                        grid: true,
-                        items: [
-                          AbxMockItem(
-                            'Google',
-                            'https://www.google.AbxMockItemom',
-                            Icons.public_rounded,
-                            tag: 'Tech • Search',
-                          ),
-                          AbxMockItem(
-                            'YouTube',
-                            'https://www.youtube.com',
-                            Icons.play_circle_fill_rounded,
-                            color: const Color(0xFFF47750),
-                            tag: 'Entertainment • Video',
-                          ),
-                          AbxMockItem(
-                            'GitHub',
-                            'https://github.com',
-                            Icons.code_rounded,
-                            color: const Color(0xFF2875E8),
-                            tag: 'Tech • Code',
-                          ),
-                          AbxMockItem(
-                            'Figma',
-                            'https://www.figma.com',
-                            Icons.design_services_rounded,
-                            color: const Color(0xFF8952B9),
-                            tag: 'Tools • Design',
-                          ),
-                        ],
-                      );
-                    }
+if (items.isEmpty) {
+  return Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.link_off,
+          size: 48,
+          color: Colors.grey.withValues(alpha: 0.6),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          query.isNotEmpty
+              ? 'No matching links found'
+              : 'No links in $selectedCategory',
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'Save a link to see it here.',
+          style: TextStyle(fontSize: 12),
+        ),
+      ],
+    ),
+  );
+}
 
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.link_off,
-                            size: 48,
-                            color: Colors.grey.withValues(alpha: 0.6),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            query.isNotEmpty
-                                ? 'No matching links found'
-                                : 'No links in $selectedCategory',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          const Text(
-                            'Save a link to see it here.',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
+
 
                   return LayoutBuilder(
                     builder: (context, constraints) {
