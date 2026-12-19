@@ -21,18 +21,15 @@ jobs:
         working-directory: frontend
 
     steps:
-      # 1. Download source code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Install Java 17
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Install Flutter 3.47.5
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -40,21 +37,53 @@ jobs:
           channel: stable
           cache: true
 
-      # 4. Display build versions
       - name: Check build environment
         run: |
           flutter --version
           java -version
 
-      # 5. Download dependencies
       - name: Get dependencies
         run: flutter pub get
 
-      # 6. Build release APK
+      # Restore the existing Android release signing configuration.
+      - name: Restore Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || \
+             [ -z "$ANDROID_STORE_PASSWORD" ] || \
+             [ -z "$ANDROID_KEY_PASSWORD" ] || \
+             [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "ERROR: One or more Android signing secrets are missing."
+            exit 1
+          fi
+
+          mkdir -p android/app
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" \
+            | base64 --decode > android/app/upload-keystore.jks
+
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=app/upload-keystore.jks
+          EOF
+
+          test -s android/app/upload-keystore.jks
+          test -s android/key.properties
+
+          echo "Android release signing files restored successfully."
+
       - name: Build Android APK
         run: flutter build apk --release
 
-      # 7. Upload APK to GitHub
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
