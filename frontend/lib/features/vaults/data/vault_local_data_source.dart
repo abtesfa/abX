@@ -122,20 +122,16 @@ class VaultLocalDataSource {
     final db = await LocalDatabase.instance.database;
     final now = DateTime.now().toIso8601String();
 
-    await db.insert(
-      'vault_members',
-      {
-        'id': _uuid.v4(),
-        'vault_id': vaultId,
-        'user_id': userId.trim(),
-        'role': role,
-        'status': 'invited',
-        'added_at': now,
-        'updated_at': now,
-        'sync_status': 'pending',
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('vault_members', {
+      'id': _uuid.v4(),
+      'vault_id': vaultId,
+      'user_id': userId.trim(),
+      'role': role,
+      'status': 'invited',
+      'added_at': now,
+      'updated_at': now,
+      'sync_status': 'pending',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> updateMemberRole({
@@ -205,24 +201,87 @@ class VaultLocalDataSource {
     await db.transaction((txn) async {
       final now = DateTime.now().toIso8601String();
 
+      // Confirm this is an existing shared vault.
+      final sourceVault = await txn.query(
+        'vaults',
+        columns: ['id', 'is_personal'],
+        where: 'id = ?',
+        whereArgs: [vaultId],
+        limit: 1,
+      );
+
+      if (sourceVault.isEmpty) {
+        throw StateError('Vault not found.');
+      }
+
+      if (sourceVault.first['is_personal'] == 1) {
+        throw StateError('The Personal Vault cannot be deleted.');
+      }
+
+      // Find the existing Personal Vault.
+      final personalVaults = await txn.query(
+        'vaults',
+        columns: ['id'],
+        where: 'is_personal = 1 AND is_deleted = 0',
+        orderBy: 'created_at ASC',
+        limit: 1,
+      );
+
+      late final String personalVaultId;
+
+      if (personalVaults.isNotEmpty) {
+        personalVaultId = personalVaults.first['id'] as String;
+      } else {
+        // Create a Personal Vault if one does not exist.
+        personalVaultId = _uuid.v4();
+
+        await txn.insert('vaults', {
+          'id': personalVaultId,
+          'name': personalVaultName,
+          'description': 'Your private personal vault',
+          'owner_id': null,
+          'is_personal': 1,
+          'created_at': now,
+          'updated_at': now,
+          'is_deleted': 0,
+          'sync_status': 'pending',
+        });
+      }
+
+      // Move all content records without deleting or recreating them.
+      for (final table in [
+        'notes',
+        'vault_files',
+        'tasks',
+        'folders',
+        'collections',
+        'bookmarks',
+        'comments',
+      ]) {
+        await txn.update(
+          table,
+          {
+            'vault_id': personalVaultId,
+            'updated_at': now,
+            'sync_status': 'pending',
+          },
+          where: 'vault_id = ?',
+          whereArgs: [vaultId],
+        );
+      }
+
+      // Mark the shared vault for deletion after moving its content.
       await txn.update(
         'vaults',
-        {
-          'is_deleted': 1,
-          'updated_at': now,
-          'sync_status': 'pending',
-        },
+        {'is_deleted': 1, 'updated_at': now, 'sync_status': 'pending'},
         where: 'id = ? AND is_personal = 0',
         whereArgs: [vaultId],
       );
 
+      // Mark its memberships as removed.
       await txn.update(
         'vault_members',
-        {
-          'status': 'removed',
-          'updated_at': now,
-          'sync_status': 'pending',
-        },
+        {'status': 'removed', 'updated_at': now, 'sync_status': 'pending'},
         where: 'vault_id = ?',
         whereArgs: [vaultId],
       );

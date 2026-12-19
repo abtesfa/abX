@@ -58,7 +58,6 @@ class SyncService {
       'reminders',
       'reading_sessions',
       'vault_members',
-      'collection_items',
     ];
 
     var total = 0;
@@ -119,7 +118,6 @@ class SyncService {
 
       uploaded += await _pushFiles(token);
       uploaded += await _pushCollections(token);
-      uploaded += await _pushCollectionItems(token);
 
       uploaded += await _pushRows(
         'comments',
@@ -159,7 +157,7 @@ class SyncService {
 
       downloaded += await _pullFiles(token);
       downloaded += await _pullCollections(token);
-      downloaded += await _pullCollectionItems(token);
+
       downloaded += await _pullVaultMembers(token);
 
       downloaded += await _pullRows(
@@ -482,9 +480,36 @@ class SyncService {
       orderBy: 'updated_at ASC',
     );
 
+    final remaining = List<Map<String, Object?>>.from(rows);
+    final pendingIds = rows.map((row) => row['id'].toString()).toSet();
+    final uploadedIds = <String>{};
+
     var uploaded = 0;
 
-    for (final row in rows) {
+    while (remaining.isNotEmpty) {
+      final readyIndex = remaining.indexWhere((row) {
+        // Deleted folders do not require an active parent on the server.
+        if (_asBool(row['is_deleted'])) return true;
+
+        final parentId = row['parent_id']?.toString();
+
+        // Root folders and folders whose parents are already synced
+        // can be uploaded immediately.
+        if (parentId == null || parentId.isEmpty) return true;
+
+        return !pendingIds.contains(parentId) || uploadedIds.contains(parentId);
+      });
+
+      if (readyIndex == -1) {
+        throw StateError(
+          'Cannot synchronize folders because a pending folder '
+          'has a circular or unresolved parent dependency.',
+        );
+      }
+
+      final row = remaining.removeAt(readyIndex);
+      final folderId = row['id'].toString();
+
       final response = await http
           .post(
             Uri.parse('${AppConfig.apiBaseUrl}/folders/sync'),
@@ -510,6 +535,7 @@ class SyncService {
         whereArgs: [row['id']],
       );
 
+      uploadedIds.add(folderId);
       uploaded++;
     }
 
@@ -648,55 +674,6 @@ class SyncService {
       );
 
       uploaded++;
-    }
-
-    return uploaded;
-  }
-
-  Future<int> _pushCollectionItems(String token) async {
-    final db = await LocalDatabase.instance.database;
-    final collections = await db.query('collections');
-
-    var uploaded = 0;
-
-    for (final collection in collections) {
-      final collectionId = collection['id'].toString();
-
-      final items = await db.query(
-        'collection_items',
-        where: 'collection_id = ?',
-        whereArgs: [collectionId],
-      );
-
-      final response = await http
-          .post(
-            Uri.parse(
-              '${AppConfig.apiBaseUrl}/collections/$collectionId/items/sync',
-            ),
-            headers: _jsonHeaders(token),
-            body: jsonEncode({
-              'items': items
-                  .map(
-                    (item) => {
-                      'itemId': item['item_id'],
-                      'itemType': item['item_type'],
-                    },
-                  )
-                  .toList(),
-            }),
-          )
-          .timeout(const Duration(seconds: 30));
-
-      _requireSuccess(response, 'collection items sync');
-
-      await db.update(
-        'collection_items',
-        {'sync_status': 'synced'},
-        where: 'collection_id = ?',
-        whereArgs: [collectionId],
-      );
-
-      uploaded += items.length;
     }
 
     return uploaded;
@@ -885,63 +862,6 @@ class SyncService {
       }
 
       downloaded++;
-    }
-
-    return downloaded;
-  }
-
-  Future<int> _pullCollectionItems(String token) async {
-    final db = await LocalDatabase.instance.database;
-
-    final collections = await db.query(
-      'collections',
-      where: "sync_status = 'synced'",
-    );
-
-    var downloaded = 0;
-
-    for (final collection in collections) {
-      final collectionId = collection['id'].toString();
-
-      final pending = await db.rawQuery(
-        "SELECT COUNT(*) AS total FROM collection_items "
-        "WHERE collection_id = ? AND sync_status = 'pending'",
-        [collectionId],
-      );
-
-      if (((pending.first['total'] as num?)?.toInt() ?? 0) > 0) {
-        continue;
-      }
-
-      final response = await http
-          .get(
-            Uri.parse(
-              '${AppConfig.apiBaseUrl}/collections/$collectionId/items/sync',
-            ),
-            headers: _jsonHeaders(token),
-          )
-          .timeout(const Duration(seconds: 30));
-
-      final remoteItems = _decodeList(response, 'collection items sync');
-
-      await db.delete(
-        'collection_items',
-        where: 'collection_id = ?',
-        whereArgs: [collectionId],
-      );
-
-      for (final item in remoteItems) {
-        await db.insert('collection_items', {
-          'collection_id': collectionId,
-          'item_id': item['itemId']?.toString(),
-          'item_type': item['itemType']?.toString(),
-          'created_at':
-              item['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
-          'sync_status': 'synced',
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-
-        downloaded++;
-      }
     }
 
     return downloaded;
@@ -1428,22 +1348,22 @@ class SyncService {
     final connected = await isOnline;
 
     if (!connected) {
-      return 'Offline — changes are saved locally.';
+      return 'Offline â€” changes are saved locally.';
     }
 
     final serverAvailable = await pingServer();
 
     if (!serverAvailable) {
-      return 'Network available — abX server is unreachable.';
+      return 'Network available â€” abX server is unreachable.';
     }
 
     final pending = await pendingChangesCount();
 
     if (pending == 0) {
-      return 'Server reachable — no pending local changes.';
+      return 'Server reachable â€” no pending local changes.';
     }
 
-    return 'Server reachable — $pending change(s) waiting for synchronization.';
+    return 'Server reachable â€” $pending change(s) waiting for synchronization.';
   }
 
   // ------------------------------------------------------------

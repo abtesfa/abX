@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/services/sync_service.dart';
 import '../../../core/security/app_lock_service.dart';
 import '../../../shared/theme/app_theme_controller.dart';
 import '../../profile/data/profile_service.dart';
@@ -17,7 +16,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _syncing = false;
   bool _appLockEnabled = false;
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
@@ -251,36 +249,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Text(
           enabled
               ? 'Automatic sync enabled.'
-              : 'Automatic sync paused. You can still sync manually.',
+              : 'Automatic sync paused. Your changes will remain on this device.',
         ),
       ),
     );
-  }
-
-  Future<void> _syncNow() async {
-    if (_syncing) return;
-    setState(() => _syncing = true);
-    try {
-      final report = await SyncService().syncAll();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Sync complete: ${report.uploaded} uploaded, '
-            '${report.downloaded} downloaded.',
-          ),
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
   }
 
   Future<void> _showChangePassword() async {
@@ -691,27 +663,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(
                     _automaticSyncEnabled
                         ? 'Sync when online, when the app opens, and while using abX.'
-                        : 'Paused. Your data remains on this device until you sync.',
+                        : 'Paused. Your changes remain on this device until automatic sync is re-enabled.',
                   ),
                   value: _automaticSyncEnabled,
                   onChanged: _toggleAutomaticSync,
-                ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.cloud_upload_outlined),
-                  title: const Text('Sync now'),
-                  subtitle: const Text(
-                    'Upload pending changes and download updates',
-                  ),
-                  trailing: _syncing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: _syncing ? null : _syncNow,
                 ),
               ],
             ),
@@ -847,7 +802,7 @@ class _FaqScreen extends StatelessWidget {
     (
       question: 'How do I synchronize my data?',
       answer:
-          'If synchronization is available for your account, open Settings and select Sync now in Backup and synchronization.',
+          'Enable Automatic sync in Settings under Backup and synchronization. abX synchronizes your data when an internet connection is available.',
     ),
     (
       question: 'How do I get more help?',

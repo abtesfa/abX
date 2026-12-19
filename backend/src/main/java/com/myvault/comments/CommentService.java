@@ -77,7 +77,7 @@ public class CommentService {
     if (id == null || id.isBlank()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment ID is required.");
     }
-    requireContentAccess(userId, itemId, itemType, vaultId);
+    requireContentAccessForSync(userId, itemId, itemType, vaultId);
     Comment comment = comments.findById(id).orElseGet(Comment::new);
     if (comment.getUserId() != null && !comment.getUserId().equals(userId)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -200,6 +200,44 @@ public class CommentService {
     }
   }
 
+  private void requireContentAccessForSync(Long userId, String itemId,
+      String itemType, String vaultId) {
+    boolean supported = switch (itemType) {
+      case "note", "document", "photo", "video", "bookmark" -> true;
+      default -> false;
+    };
+
+    if (!supported) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    if (vaultId == null) {
+      boolean owned = switch (itemType) {
+        case "note" -> ownedRow(
+            "SELECT COUNT(*) FROM notes WHERE id = ? AND user_id = ?",
+            itemId, userId);
+        case "document", "photo", "video" ->
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM vault_items "
+                    + "WHERE id = ? AND user_id = ? AND item_type = ?",
+                Integer.class, itemId, userId, itemType) > 0;
+        case "bookmark" -> ownedRow(
+            "SELECT COUNT(*) FROM bookmarks WHERE id = ? AND user_id = ?",
+            itemId, userId);
+        default -> false;
+      };
+
+      if (!owned) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+      }
+      return;
+    }
+
+    if (!hasVaultAccess(userId, vaultId)
+        || !contentInVault(itemId, itemType, vaultId)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+  }
   private boolean ownedFile(Long userId, String itemId, String itemType) {
     return jdbc.queryForObject(
         "SELECT COUNT(*) FROM vault_items WHERE id = ? AND user_id = ? "

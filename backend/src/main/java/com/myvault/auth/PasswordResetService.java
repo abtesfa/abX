@@ -2,6 +2,7 @@ package com.myvault.auth;
 
 import com.myvault.user.User;
 import com.myvault.user.UserRepository;
+import com.myvault.user.UserIdGenerator;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -25,6 +26,7 @@ public class PasswordResetService {
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private final JdbcTemplate jdbc;
+  private final UserIdGenerator idGenerator;
   private final UserRepository users;
   private final JavaMailSender mail;
   private final PasswordEncoder passwords;
@@ -32,12 +34,14 @@ public class PasswordResetService {
 
   public PasswordResetService(
       JdbcTemplate jdbc,
+      UserIdGenerator idGenerator,
       UserRepository users,
       JavaMailSender mail,
       PasswordEncoder passwords,
       @Value("${app.password-reset.sender:}") String sender
   ) {
     this.jdbc = jdbc;
+    this.idGenerator = idGenerator;
     this.users = users;
     this.mail = mail;
     this.passwords = passwords;
@@ -75,11 +79,14 @@ public class PasswordResetService {
           "UPDATE password_reset_tokens SET used_at = CURRENT_TIMESTAMP "
               + "WHERE user_id = ? AND used_at IS NULL",
           user.getId());
+      Long resetTokenId = idGenerator.generate();
+
       jdbc.update(
           "INSERT INTO password_reset_tokens "
-              + "(user_id, token_hash, expires_at, created_at) "
-              + "VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 15 MINUTE), "
+              + "(id, user_id, token_hash, expires_at, created_at) "
+              + "VALUES (?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 15 MINUTE), "
               + "CURRENT_TIMESTAMP)",
+          resetTokenId,
           user.getId(),
           tokenHash);
 
