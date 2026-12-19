@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -153,7 +153,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
         'path': copied.path,
         'category': 'photo',
         'subcategory':
-            category == 'All' || category == 'Favorites' ? null : category,
+            category == 'All' || category == 'Favorites' ? 'Personal' : category,
         'size_bytes': await copied.length(),
         'updated_at': DateTime.now().toIso8601String(),
         'is_deleted': 0,
@@ -1037,3 +1037,4 @@ class _PhotoCommentsSheetState extends State<PhotoCommentsSheet> {
     );
   }
 }
+

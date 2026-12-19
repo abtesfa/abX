@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -149,7 +149,7 @@ class _VideosScreenState extends State<VideosScreen> {
         'category': 'video',
         'subcategory':
             selectedSubcategory == 'All' || selectedSubcategory == 'Favorites'
-                ? null
+                ? 'Personal'
                 : selectedSubcategory,
         'size_bytes': await target.length(),
         'is_favorite': selectedSubcategory == 'Favorites' ? 1 : 0,
@@ -479,7 +479,7 @@ class _VideosScreenState extends State<VideosScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(7, 0, 7, 7),
             child: Text(
-              '${video['subcategory'] ?? 'Personal'} • ${_formatSize(video['size_bytes'])}',
+              '${video['subcategory'] ?? 'Personal'} â€¢ ${_formatSize(video['size_bytes'])}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -977,3 +977,4 @@ class _VideoCommentsSheetState extends State<VideoCommentsSheet> {
     );
   }
 }
+

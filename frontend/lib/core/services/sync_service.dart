@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -15,10 +17,17 @@ import '../notifications/notification_service.dart';
 import '../../features/profile/data/profile_service.dart';
 
 class SyncReport {
-  const SyncReport({required this.uploaded, required this.downloaded});
+  const SyncReport({
+    required this.uploaded,
+    required this.downloaded,
+    this.failures = const <String, String>{},
+  });
 
   final int uploaded;
   final int downloaded;
+  final Map<String, String> failures;
+
+  bool get hasFailures => failures.isNotEmpty;
 }
 
 class SyncService {
@@ -97,82 +106,136 @@ class SyncService {
       }
 
       var uploaded = 0;
-
-      uploaded += await _pushVaults(token);
-      uploaded += await _pushFolders(token);
-      uploaded += await _pushVaultMembers(token);
-
-      uploaded += await _pushRows('notes', 'notes/sync', token, _notePayload);
-
-      uploaded += await _pushRows('tasks', 'tasks/sync', token, _taskPayload);
-
-      uploaded += await _pushReadingSessions(token);
-      uploaded += await _pushReminders(token);
-
-      uploaded += await _pushRows(
-        'bookmarks',
-        'bookmarks/sync',
-        token,
-        _bookmarkPayload,
-      );
-
-      uploaded += await _pushFiles(token);
-      uploaded += await _pushCollections(token);
-
-      uploaded += await _pushRows(
-        'comments',
-        'comments/sync',
-        token,
-        _commentPayload,
-      );
-
       var downloaded = 0;
+      final failures = <String, String>{};
 
-      downloaded += await _pullVaults(token);
-      downloaded += await _pullFolders(token);
+      Future<void> runStep(
+        String name,
+        Future<int> Function() action, {
+        required bool upload,
+      }) async {
+        try {
+          final count = await action();
+          if (upload) {
+            uploaded += count;
+          } else {
+            downloaded += count;
+          }
+        } catch (error, stackTrace) {
+          failures[name] = error.toString();
+          debugPrint('Sync category "$name" failed: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        }
+      }
 
-      downloaded += await _pullRows(
-        'notes',
-        'notes/sync',
-        token,
-        _noteFromRemote,
+      // Uploads: preserve dependency order.
+      await runStep('Upload vaults', () => _pushVaults(token), upload: true);
+      await runStep('Upload folders', () => _pushFolders(token), upload: true);
+      await runStep(
+        'Upload vault members',
+        () => _pushVaultMembers(token),
+        upload: true,
+      );
+      await runStep(
+        'Upload notes',
+        () => _pushRows('notes', 'notes/sync', token, _notePayload),
+        upload: true,
+      );
+      await runStep(
+        'Upload tasks',
+        () => _pushRows('tasks', 'tasks/sync', token, _taskPayload),
+        upload: true,
+      );
+      await runStep(
+        'Upload reading sessions',
+        () => _pushReadingSessions(token),
+        upload: true,
+      );
+      await runStep(
+        'Upload reminders',
+        () => _pushReminders(token),
+        upload: true,
+      );
+      await runStep(
+        'Upload bookmarks',
+        () => _pushRows('bookmarks', 'bookmarks/sync', token, _bookmarkPayload),
+        upload: true,
+      );
+      await runStep('Upload files', () => _pushFiles(token), upload: true);
+      await runStep(
+        'Upload collections',
+        () => _pushCollections(token),
+        upload: true,
+      );
+      await runStep(
+        'Upload comments',
+        () => _pushRows('comments', 'comments/sync', token, _commentPayload),
+        upload: true,
       );
 
-      downloaded += await _pullRows(
-        'tasks',
-        'tasks/sync',
-        token,
-        _taskFromRemote,
+      // Downloads: continue even if an earlier category fails.
+      await runStep('Download vaults', () => _pullVaults(token), upload: false);
+      await runStep(
+        'Download folders',
+        () => _pullFolders(token),
+        upload: false,
+      );
+      await runStep(
+        'Download notes',
+        () => _pullRows('notes', 'notes/sync', token, _noteFromRemote),
+        upload: false,
+      );
+      await runStep(
+        'Download tasks',
+        () => _pullRows('tasks', 'tasks/sync', token, _taskFromRemote),
+        upload: false,
+      );
+      await runStep(
+        'Download reading sessions',
+        () => _pullReadingSessions(token),
+        upload: false,
+      );
+      await runStep(
+        'Download reminders',
+        () => _pullReminders(token),
+        upload: false,
+      );
+      await runStep(
+        'Download bookmarks',
+        () => _pullRows(
+          'bookmarks',
+          'bookmarks/sync',
+          token,
+          _bookmarkFromRemote,
+        ),
+        upload: false,
+      );
+      await runStep('Download files', () => _pullFiles(token), upload: false);
+      await runStep(
+        'Download collections',
+        () => _pullCollections(token),
+        upload: false,
+      );
+      await runStep(
+        'Download vault members',
+        () => _pullVaultMembers(token),
+        upload: false,
+      );
+      await runStep(
+        'Download comments',
+        () => _pullRows('comments', 'comments/sync', token, _commentFromRemote),
+        upload: false,
       );
 
-      downloaded += await _pullReadingSessions(token);
-      downloaded += await _pullReminders(token);
-
-      downloaded += await _pullRows(
-        'bookmarks',
-        'bookmarks/sync',
-        token,
-        _bookmarkFromRemote,
+      return SyncReport(
+        uploaded: uploaded,
+        downloaded: downloaded,
+        failures: failures,
       );
-
-      downloaded += await _pullFiles(token);
-      downloaded += await _pullCollections(token);
-
-      downloaded += await _pullVaultMembers(token);
-
-      downloaded += await _pullRows(
-        'comments',
-        'comments/sync',
-        token,
-        _commentFromRemote,
-      );
-
-      return SyncReport(uploaded: uploaded, downloaded: downloaded);
     } finally {
       _syncing = false;
     }
   }
-
   // ------------------------------------------------------------
   // TIMESTAMP NORMALIZATION
   // ------------------------------------------------------------
@@ -1348,22 +1411,22 @@ class SyncService {
     final connected = await isOnline;
 
     if (!connected) {
-      return 'Offline â€” changes are saved locally.';
+      return 'Offline Ã¢â‚¬â€ changes are saved locally.';
     }
 
     final serverAvailable = await pingServer();
 
     if (!serverAvailable) {
-      return 'Network available â€” abX server is unreachable.';
+      return 'Network available Ã¢â‚¬â€ abX server is unreachable.';
     }
 
     final pending = await pendingChangesCount();
 
     if (pending == 0) {
-      return 'Server reachable â€” no pending local changes.';
+      return 'Server reachable Ã¢â‚¬â€ no pending local changes.';
     }
 
-    return 'Server reachable â€” $pending change(s) waiting for synchronization.';
+    return 'Server reachable Ã¢â‚¬â€ $pending change(s) waiting for synchronization.';
   }
 
   // ------------------------------------------------------------

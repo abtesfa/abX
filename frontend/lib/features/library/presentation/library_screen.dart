@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
@@ -452,7 +452,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         'size_bytes': await file.length(),
         'category': 'document',
         'subcategory':
-            category == 'All' || category == 'Favorites' ? null : category,
+            category == 'All' || category == 'Favorites' ? 'Personal' : category,
         'is_deleted': 0,
         'is_favorite': category == 'Favorites' ? 1 : 0,
         'updated_at': DateTime.now().toIso8601String(),
@@ -728,7 +728,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                '${_fileType(file)} • $sizeText',
+                '${_fileType(file)} â€¢ $sizeText',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1192,3 +1192,4 @@ class _DocumentCommentsSheetState extends State<DocumentCommentsSheet> {
     );
   }
 }
+

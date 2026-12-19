@@ -317,14 +317,23 @@ class _TasksScreenState extends State<TasksScreen> {
                                       );
 
                                       if (selected != null) {
+                                        final now = DateTime.now();
+
+                                        var selectedDueAt = DateTime(
+                                          selected.year,
+                                          selected.month,
+                                          selected.day,
+                                          dueAt.hour,
+                                          dueAt.minute,
+                                        );
+
+                                        // If today's preserved time has passed, choose one hour from now.
+                                        if (!selectedDueAt.isAfter(now)) {
+                                          selectedDueAt = now.add(const Duration(hours: 1));
+                                        }
+
                                         setDialogState(() {
-                                          dueAt = DateTime(
-                                            selected.year,
-                                            selected.month,
-                                            selected.day,
-                                            dueAt.hour,
-                                            dueAt.minute,
-                                          );
+                                          dueAt = selectedDueAt;
                                           validationError = null;
                                         });
                                       }
