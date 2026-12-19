@@ -39,7 +39,7 @@ app:
     secret: ${APP_JWT_SECRET:}
   password-reset:
     sender: ${PASSWORD_RESET_FROM:onboarding@resend.dev}
-resend-api-key: ${RESEND_API_KEY:}
+    resend-api-key: ${RESEND_API_KEY:}
 
 openrouter:
   api-key: ${OPENROUTER_API_KEY:}
