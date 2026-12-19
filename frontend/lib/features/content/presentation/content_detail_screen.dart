@@ -8,7 +8,6 @@ import '../../../core/services/import_export_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/abx_app_bar.dart';
 import '../../../shared/widgets/content_schedule_button.dart';
-import '../../../shared/widgets/content_vault_selector.dart';
 import '../../../shared/widgets/reading_session_controls.dart';
 import '../../comments/presentation/widgets/comments_section.dart';
 import '../../notes/presentation/note_editor_screen.dart';
@@ -348,17 +347,6 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 18),
-                        ContentVaultSelector(
-                          itemId: widget.itemId,
-                          itemType: widget.itemType,
-                          currentVaultId:
-                              item['vault_id'] as String?,
-                          onChanged: () {
-                            if (mounted) setState(_load);
-                          },
-                        ),
-                        const SizedBox(height: 18),
                         ContentScheduleButton(
                           itemId: widget.itemId,
                           itemType: widget.itemType,

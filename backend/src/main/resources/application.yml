@@ -38,7 +38,8 @@ app:
   jwt:
     secret: ${APP_JWT_SECRET:}
   password-reset:
-    sender: ${GMAIL_USERNAME:}
+    sender: ${PASSWORD_RESET_FROM:onboarding@resend.dev}
+resend-api-key: ${RESEND_API_KEY:}
 
 openrouter:
   api-key: ${OPENROUTER_API_KEY:}
